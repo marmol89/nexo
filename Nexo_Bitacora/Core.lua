@@ -71,6 +71,13 @@ Nexo.Dict({
     ["Total del personaje"] = "Character total",
     ["Hoy en toda la cuenta"] = "Today across the account",
     ["Total de la cuenta"] = "Account total",
+    ["Sesiones"] = "Sessions",
+    ["sesiones"] = "sessions",
+    ["Jugado"] = "Played",
+    ["Inicio"] = "Start",
+    ["Fin"] = "End",
+    ["Subida"] = "Level-up",
+    ["Desconocido"] = "Unknown",
 })
 -- Bitácora: registro del tiempo de juego
 local ADDON, ns = ...
@@ -120,9 +127,13 @@ local function InitDB()
     ns.db, ns.char, ns.charKey = db, char, charKey
 end
 
+-- Una zona sin nombre se guarda con este texto (así la leen los datos de siempre) y se traduce al enseñarla
+local UNKNOWN = "Desconocido"
+local function ZoneName(z) return z == UNKNOWN and Tr("Desconocido") or z end
+
 local function CurrentZone()
     local z = GetRealZoneText()
-    if not z or z == "" then z = "Desconocido" end
+    if not z or z == "" then z = UNKNOWN end
     return z
 end
 
@@ -231,7 +242,7 @@ function ns.ImportTesorero()
                 local t = e[1]
                 if type(t) == "number" and t > from and t < cutoff then
                     local zone = e[4]
-                    if type(zone) ~= "string" or zone == "" then zone = "Desconocido" end
+                    if type(zone) ~= "string" or zone == "" then zone = UNKNOWN end
                     list[#list + 1] = { t = t, z = zone }
                 end
             end
@@ -430,7 +441,7 @@ function ns.Zones(filter, period)
         end
     end)
     local list = {}
-    for zone, s in pairs(sum) do list[#list + 1] = { name = zone, sec = s } end
+    for zone, s in pairs(sum) do list[#list + 1] = { name = ZoneName(zone), sec = s } end
     table.sort(list, function(a, b) return a.sec > b.sec end)
     return list
 end
@@ -462,7 +473,7 @@ function ns.Sessions(filter, period, limit)
             if e.s + e.d < since then break end
             if e.d >= MIN_SESSION or e == session then
                 list[#list + 1] = {
-                    s = e.s, d = e.d, a = e.a or 0, l0 = e.l0, l1 = e.l1, z = e.z,
+                    s = e.s, d = e.d, a = e.a or 0, l0 = e.l0, l1 = e.l1, z = ZoneName(e.z),
                     char = c.name or k, class = c.class, live = (e == session), est = e.est,
                 }
             end
@@ -541,7 +552,7 @@ SlashCmdList.BITACORA = function(msg)
     elseif msg == Cmd("minimap") then
         print(P .. Tr("botón del minimapa (compartido, Nexo) ") .. (N.ToggleMinimap() and Tr("oculto") or Tr("visible")) .. ".")
     elseif msg == Cmd("help") then
-        print(P .. "comandos:")
+        print(P .. Tr("comandos:"))
         print("  |cffffff00/bita|r - " .. Tr("abrir/cerrar la ventana"))
         print("  |cffffff00/bita " .. Cmd("minimap") .. "|r - " .. Tr("mostrar/ocultar el botón del minimapa"))
         print("  |cffffff00/bita " .. Cmd("import") .. "|r - " .. Tr("estimar el historial anterior a partir de Tesorero"))

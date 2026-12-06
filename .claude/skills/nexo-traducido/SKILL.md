@@ -1,6 +1,6 @@
 ---
 name: nexo-traducido
-description: Todo texto que vea el jugador en los addons de este repositorio (Nexo, Tesorero, Bitácora, Alijo, Senda, Oficio, Lonja) tiene que poder salir en español y en inglés. Úsalo SIEMPRE al escribir o cambiar Lua en cualquiera de ellos: texto nuevo en print/SetText/tooltips, nombre de un addon, de una ventana o de un subcomando de barra (/addon algo), y cuando se pida traducir, revisar el idioma o arreglar algo que "no cambia de idioma", aunque el usuario no use la palabra "traducir". Explica el mecanismo (Tr, N.Dict, N.Cmd), cuándo N.lang todavía no es de fiar, y qué repasar antes de dar un texto por terminado.
+description: Todo texto que vea el jugador en los addons de este repositorio (Nexo, Tesorero, Bitácora, Alijo, Senda, Oficio, Lonja, Vuelo) tiene que poder salir en español y en inglés. Úsalo SIEMPRE al escribir o cambiar Lua en cualquiera de ellos: texto nuevo en print/SetText/tooltips, nombre de un addon, de una ventana o de un subcomando de barra (/addon algo), y cuando se pida traducir, revisar el idioma o arreglar algo que "no cambia de idioma", aunque el usuario no use la palabra "traducir". Explica el mecanismo (Tr, N.Dict, N.Cmd), cuándo N.lang todavía no es de fiar, y qué repasar antes de dar un texto por terminado.
 ---
 
 # Nexo traducido
@@ -34,6 +34,9 @@ se tradujo a Logbook; Alijo, Lonja, Oficio, Senda, Tesorero y Vuelo se quedaron 
   en el `Dict` del addon (`["Alijo"] = "Stash"`). No lo trates como si fuera una marca que no
   se toca: en este repositorio los nombres de los addons son palabras españolas con
   significado (Alijo, Lonja, Oficio, Senda, Tesorero, Vuelo) y se traducen igual que el resto.
+- **Plurales** (`Nexo.Plural(n, uno, varios)`): traduce por dentro los dos textos, así que se
+  le pasan en español y sin `Tr`, y las dos formas van al `Dict` (`["objeto"] = "item"`,
+  `["objetos"] = "items"`). Si falta una, el plural sale en español sin avisar.
 
 ## N.lang no siempre es de fiar nada más cargarse el archivo
 
@@ -55,7 +58,9 @@ Esto importa para dónde escribes un `Tr(...)` o lees `N.lang`/`N.Cmd(...)`:
   antes de que `N.RefreshLang()` haya corrido. Si necesitas un texto así ahí, no lo guardes
   ya traducido: guarda la clave en español y tradúcelo cada vez que se use (como
   `DATA_ROW.key` / `SETTINGS_ROW.key` en `Nexo/UI.lua`, traducidos en `ShowMenu()` cada vez
-  que se abre el menú, no una sola vez al cargar).
+  que se abre el menú, no una sola vez al cargar). Lo mismo hacen `N.DAY_NAMES` y `N.PERIODS`
+  (`Nexo/Core.lua`): guardan los textos en español aparte y `Localize()` los rellena en el
+  sitio, al cargar el archivo y otra vez en `InitDB()`, cuando ya se sabe el idioma elegido.
 
 ## Antes de dar un texto o comando por terminado
 
@@ -66,7 +71,9 @@ Esto importa para dónde escribes un `Tr(...)` o lees `N.lang`/`N.Cmd(...)`:
 3. Si el texto está en una tabla o variable fuera de cualquier función, ¿en qué archivo
    está? Si es de Nexo, ¿se traduce al usarse o se quedó fijada al cargar?
 4. Compruébalo en los dos idiomas. Sin el juego a mano, se puede simular Lua suelto: cargar
-   `Nexo/Locale.lua` y `Nexo/Core.lua` con `NexoDB = { lang = "en" }` ya puesto, y llamar a
+   `Nexo/Locale.lua` y `Nexo/Core.lua`, asignar `NexoDB = { lang = "en" }` **después** (el juego
+   carga los datos guardados tras ejecutar los archivos y justo antes de `ADDON_LOADED`; con
+   `NexoDB` ya puesto se esconde lo que se traduce al cargar), lanzar `ADDON_LOADED` y llamar a
    `Nexo.T("tu texto")` o `Nexo.Cmd("addon", "clave")` para ver qué devuelven.
 
 ## Al informar al usuario

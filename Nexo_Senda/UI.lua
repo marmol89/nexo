@@ -18,10 +18,10 @@ local GREEN = { 0.29, 0.87, 0.5 }
 local GOLD = { 1, 0.82, 0 }
 local DASH = "|cff666666—|r"
 local SOURCES = {
-    { "k", "Muertes", { 1.00, 0.45, 0.45 } },
-    { "q", "Misiones", { 1.00, 0.82, 0.00 } },
+    { "k", Tr("Muertes"), { 1.00, 0.45, 0.45 } },
+    { "q", Tr("Misiones"), { 1.00, 0.82, 0.00 } },
     { "e", Tr("Exploración"), { 0.29, 0.87, 0.50 } },
-    { "o", "Otros", { 0.60, 0.60, 0.66 } },
+    { "o", Tr("Otros"), { 0.60, 0.60, 0.66 } },
 }
 local SCOPES = { { "session", Tr("Sesión") }, { "level", Tr("Nivel") }, { "all", Tr("Todo") } }
 
@@ -43,8 +43,11 @@ local K = N.Kit({
 local Panel, Text, Tex, Button, SectionTitle = K.Panel, K.Text, K.Tex, K.Button, K.SectionTitle
 local ClassHex, ShortName = N.ClassHex, N.ShortName
 
+-- 45.3 -> "45,3 %" (con el juego en inglés, "45.3 %")
 local function Pct(v)
-    return (("%.1f"):format(v):gsub("%.", ",")) .. " %"
+    local s = ("%.1f"):format(v)
+    if Nexo.lang == "es" then s = s:gsub("%.", ",") end
+    return s .. " %"
 end
 
 -- Tooltip común de un nivel (gráfico y lista)
@@ -72,8 +75,8 @@ local function LevelTooltip(owner, e, anchor)
         end
     end
     if e.at or e.done then GameTooltip:AddLine(" ") end
-    if e.at then GameTooltip:AddDoubleLine("Alcanzado", date("%d/%m/%Y %H:%M", e.at), 0.7, 0.7, 0.7, 1, 1, 1) end
-    if e.done then GameTooltip:AddDoubleLine("Completado", date("%d/%m/%Y %H:%M", e.done), 0.7, 0.7, 0.7, 1, 1, 1) end
+    if e.at then GameTooltip:AddDoubleLine(Tr("Alcanzado"), date("%d/%m/%Y %H:%M", e.at), 0.7, 0.7, 0.7, 1, 1, 1) end
+    if e.done then GameTooltip:AddDoubleLine(Tr("Completado"), date("%d/%m/%Y %H:%M", e.done), 0.7, 0.7, 0.7, 1, 1, 1) end
     if e.partXP then
         GameTooltip:AddLine(" ")
         GameTooltip:AddLine(Tr("Senda se instaló con este nivel ya empezado:"), 0.6, 0.6, 0.6)
@@ -230,10 +233,10 @@ for i, src in ipairs(SOURCES) do
         if not d then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:AddLine(src[2], src[3][1], src[3][2], src[3][3])
-        GameTooltip:AddDoubleLine("Experiencia", ns.Num(d.xp), 0.7, 0.7, 0.7, 1, 1, 1)
+        GameTooltip:AddDoubleLine(Tr("Experiencia"), ns.Num(d.xp), 0.7, 0.7, 0.7, 1, 1, 1)
         if d.n and d.n > 0 then
             GameTooltip:AddDoubleLine(src[1] == "k" and Tr("Muertes con experiencia") or Tr("Misiones entregadas"), ns.Num(d.n), 0.7, 0.7, 0.7, 1, 1, 1)
-            GameTooltip:AddDoubleLine("Media", ns.Num(d.xp / d.n) .. " exp", 0.7, 0.7, 0.7, 1, 1, 1)
+            GameTooltip:AddDoubleLine(Tr("Media"), ns.Num(d.xp / d.n) .. " exp", 0.7, 0.7, 0.7, 1, 1, 1)
         end
         if src[1] == "o" then
             GameTooltip:AddLine(Tr("Ganancias cuyo origen no se pudo identificar."), 0.6, 0.6, 0.6)
@@ -254,12 +257,12 @@ local lv = Panel(main)
 lv:SetPoint("TOPLEFT", chart, "TOPRIGHT", 10, 0)
 lv:SetPoint("TOPRIGHT", main, "TOPRIGHT", -PAD, TOP_Y)
 lv:SetHeight(contentH)
-SectionTitle(lv, "Niveles")
+SectionTitle(lv, Tr("Niveles"))
 local lvCount = Text(lv, 10)
 lvCount:SetPoint("TOPRIGHT", -10, -10)
 lvCount:SetTextColor(0.55, 0.55, 0.55)
 
-local COLS = { { "NIVEL", 8, 60, "LEFT" }, { "TIEMPO", 72, 70, "RIGHT" }, { "EXP/H", 150, 70, "RIGHT" } }
+local COLS = { { Tr("Nivel"):upper(), 8, 60, "LEFT" }, { Tr("Tiempo"):upper(), 72, 70, "RIGHT" }, { "EXP/H", 150, 70, "RIGHT" } }
 for _, col in ipairs(COLS) do
     local h = Text(lv, 9)
     h:SetPoint("TOPLEFT", 6 + col[2], -31)
@@ -271,7 +274,7 @@ end
 local lvHeadDone = Text(lv, 9)
 lvHeadDone:SetPoint("TOPRIGHT", -30, -31)
 lvHeadDone:SetTextColor(0.5, 0.5, 0.5)
-lvHeadDone:SetText("COMPLETADO")
+lvHeadDone:SetText(Tr("Completado"):upper())
 
 local scroll = CreateFrame("ScrollFrame", "SendaLevelScroll", lv, "FauxScrollFrameTemplate")
 scroll:SetPoint("TOPLEFT", 4, -46)
@@ -517,14 +520,14 @@ end
 
 local function ShowSummaryTooltip(owner, anchor)
     GameTooltip:SetOwner(owner, anchor or "ANCHOR_LEFT")
-    GameTooltip:AddLine("Senda", ACC[1], ACC[2], ACC[3])
+    GameTooltip:AddLine(Tr("Senda"), ACC[1], ACC[2], ACC[3])
     local c = ns.char
     if c and c.level then
         local mx = c.xpMax or 0
         if mx > 0 then
             GameTooltip:AddDoubleLine(Tr("Nivel ") .. c.level, Pct((c.xp or 0) / mx * 100), 0.8, 0.8, 0.8, 1, 1, 1)
         else
-            GameTooltip:AddDoubleLine("Nivel", tostring(c.level), 0.8, 0.8, 0.8, 1, 1, 1)
+            GameTooltip:AddDoubleLine(Tr("Nivel"), tostring(c.level), 0.8, 0.8, 0.8, 1, 1, 1)
         end
         local rate = ns.Rates()
         if rate > 0 then GameTooltip:AddDoubleLine(Tr("Experiencia por hora"), ns.Num(rate), 0.8, 0.8, 0.8, 1, 1, 1) end

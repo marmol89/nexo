@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/banner.svg" alt="Nexo: un núcleo compartido y seis addons para World of Warcraft" width="100%">
+<img src="docs/banner.svg" alt="Nexo: un núcleo compartido y siete addons para World of Warcraft" width="100%">
 
 <br>
 
@@ -29,7 +29,7 @@ Siete de ellos registran algo distinto de tu cuenta y el octavo, **Nexo**, es el
 
 | | Addon | Qué hace | Comando | Versión |
 |:-:|---|---|:-:|:-:|
-| 🔗 | **Nexo** | Núcleo común: piezas de interfaz, reloj de juego, registro de personajes, un único botón de minimapa y ajustes (idioma). | `/nexo` | `1.6.0` |
+| 🔗 | **Nexo** | Núcleo común: piezas de interfaz, reloj de juego, registro de personajes, un único botón de minimapa y ajustes (idioma). | `/nexo` | `1.6.x` |
 | 💰 | **Tesorero** | Historial de oro: cuánto ganas, cuánto gastas y en qué (botín, misiones, mercader, reparaciones, subasta...). | `/tesoro` | `1.1.0` |
 | ⏱️ | **Bitácora** | Tiempo de juego: por día, por personaje, por zona y por sesión, con el tiempo ausente aparte. | `/bita` | `1.2.0` |
 | 🎒 | **Alijo** | Inventario de toda la cuenta: busca un objeto y mira qué personaje lo tiene, en bolsas, banco o equipado. | `/alijo` | `1.2.0` |
@@ -107,7 +107,7 @@ Hasta Nexo `1.3.0` las carpetas se llamaban `Tesorero`, `Bitacora`, `Alijo`, `Se
 
 ## ⌨️ Comandos
 
-Tesorero, Bitácora, Alijo, Senda, Oficio y Lonja **abren o cierran su ventana** si su comando se escribe sin nada más, y todos (Vuelo incluido, que no tiene ventana) aceptan `ayuda` y `minimapa`.
+Tesorero, Bitácora, Alijo, Senda, Oficio y Lonja **abren o cierran su ventana** si su comando se escribe sin nada más, y todos (Vuelo incluido, que no tiene ventana) aceptan `ayuda` y `minimapa`. Los subcomandos siguen el idioma elegido en `/nexo ajustes`: aquí se muestran en español y, con el juego en inglés, son sus equivalentes (`help`, `minimap`, `forget`, `reset`...).
 
 <details open>
 <summary><b>🔗 Nexo</b> — <code>/nexo</code></summary>
@@ -115,9 +115,9 @@ Tesorero, Bitácora, Alijo, Senda, Oficio y Lonja **abren o cierran su ventana**
 | Comando | Qué hace |
 |---|---|
 | `/nexo` | Lista los addons conectados. |
-| `/nexo ayuda` | Lista los comandos de Nexo. También vale `/nexo help`. |
+| `/nexo ayuda` | Lista los comandos de Nexo. |
 | `/nexo minimapa` | Muestra u oculta el botón del minimapa, que es compartido. Al pulsarlo sale un menú con los addons instalados. |
-| `/nexo ajustes` | Abre la ventana de ajustes: **idioma** (Automático, Español o English; se aplica al recargar la interfaz), botón del minimapa (mostrar u ocultar, restablecer su posición y activar o desactivar su tooltip), sonidos al abrir y cerrar las ventanas, y acceso a exportar e importar. También está en el menú del minimapa. `/nexo config` vale igual. |
+| `/nexo ajustes` | Abre la ventana de ajustes: **idioma** (Automático, Español o English; se aplica al recargar la interfaz), botón del minimapa (mostrar u ocultar, restablecer su posición y activar o desactivar su tooltip), sonidos al abrir y cerrar las ventanas, y acceso a exportar e importar. También está en el menú del minimapa. |
 | `/nexo datos` | Abre la ventana de exportar e importar los datos, para cambiar de ordenador. También está al final del menú del minimapa. `/nexo exportar` y `/nexo importar` la abren ya en ese modo. |
 
 </details>
@@ -276,7 +276,7 @@ Un addon no puede leer ni escribir archivos, así que hay dos caminos: copiar y 
 
 Con la carpeta [`herramientas`](herramientas), que copia los archivos tal cual y sirve también de copia de seguridad:
 
-1. **En el ordenador viejo**, cierra el juego y haz doble clic en `Exportar datos.bat`. Deja en el Escritorio un `nexo-datos-<fecha>.zip` con los datos de los nueve addons.
+1. **En el ordenador viejo**, cierra el juego y haz doble clic en `Exportar datos.bat`. Deja en el Escritorio un `nexo-datos-<fecha>.zip` con los datos de los ocho addons.
 2. Lleva ese `.zip` al otro ordenador (y la carpeta `herramientas`), e instala allí los addons.
 3. **En el ordenador nuevo**, con el juego cerrado, arrastra el `.zip` encima de `Importar datos.bat`. Si lo ejecutas sin arrastrar nada, usa el `.zip` más reciente del Escritorio o de Descargas.
 
@@ -292,7 +292,7 @@ Con la carpeta [`herramientas`](herramientas), que copia los archivos tal cual y
 
 ## 🏗️ Estructura
 
-Cada addon tiene tres archivos. La carpeta y el `.toc` se llaman `Nexo_<nombre>` (el núcleo, solo `Nexo`); dentro del juego el addon sigue llamándose por su nombre (Tesorero, `/tesoro`, `TesoreroDB`):
+Cada addon tiene tres archivos (Lonja, uno más: `Compra.lua`, la lista de compra). La carpeta y el `.toc` se llaman `Nexo_<nombre>` (el núcleo, solo `Nexo`); dentro del juego el addon sigue llamándose por su nombre (Tesorero, `/tesoro`, `TesoreroDB`):
 
 ```
 Nexo_<nombre>\
@@ -319,6 +319,8 @@ Los demás addons lo usan a través de la tabla global `Nexo`:
 | `Nexo.Money(cobre)`, `Nexo.Ago(hora)` | Dinero con los iconos de las monedas y textos como «hace 5 min». |
 | `Nexo.QualityRGB(q)`, `Nexo.ItemID(enlace)`, `Nexo.Keys(tabla)` | Color por calidad, id de un enlace de objeto y claves ordenadas de una tabla. |
 | `Nexo.CacheItem(caché, id, enlace, calidad, icono)` | Guarda nombre, calidad e icono de un objeto en `caché[id] = { n, q, i }`, completando con `GetItemInfo` lo que no venga ya sabido. |
+| `Nexo.GetItemInfo(id o enlace)` | `GetItemInfo` del cliente: la función global o, si no existe, la de `C_Item`; `nil` si no hay ninguna. |
+| `Nexo.Plural(n, uno, varios)` | «1 objeto» / «3 objetos»: traduce los dos textos, así que se pasan en español y sin `Tr`. |
 | `Nexo.SafeCall(fn, ...)`, `Nexo.Secret(v)` | Llama a una función del juego sin fallar si no existe, da error o devuelve un valor protegido de este cliente (`nil` en ese caso). |
 | `Nexo.Reg(marco, ...)` | Registra eventos en un marco; los que no existen en el cliente se ignoran. |
 | `Nexo.Debounce(clave, espera, fn, ...)` | Muchos avisos seguidos con la misma clave acaban en una sola llamada. |
@@ -342,7 +344,7 @@ La carpeta y el `.toc` se llaman `Nexo_<nombre>`. En el `.toc` hacen falta estas
 
 ## 📤 Publicar una versión
 
-Los nueve addons se publican juntos, en un solo `.zip` con cada carpeta en la raíz.
+Los ocho addons se publican juntos, en un solo `.zip` con cada carpeta en la raíz.
 
 - **A mano:** doble clic en `Empaquetar.bat`, de la carpeta [`herramientas`](herramientas). Deja `dist\Nexo-<versión>.zip`, con la versión de `Nexo.toc`, listo para subirlo en *Files → Upload file* del proyecto de CurseForge.
 - **Automático:** cuando hay cambios en los addons desde la última versión, el flujo [`preparar-version.yml`](.github/workflows/preparar-version.yml) abre sola una PR *Publicar Nexo `<versión>`* (rama `release/next`) que sube el número de `Nexo.toc`. Al fusionarla, [`publicar.yml`](.github/workflows/publicar.yml) crea la etiqueta `v<versión>`, genera el `.zip`, crea la versión en GitHub y la sube a CurseForge.

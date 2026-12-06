@@ -312,7 +312,7 @@ function ns.BuyCommand(text)
     if not id or not price or not qty or qty < 1 then
         print(P .. Tr("uso: ") .. "|cffffff00/lonja " .. Nexo.Cmd("lonja", "buy") .. Tr(" <enlace del objeto> <precio máximo por unidad> <cantidad>|r"))
         print(Tr("  El precio va en oro (|cffffff001.5|r) o con monedas (|cffffff001g 50s|r). Ejemplo:")
-            .. " /lonja " .. Nexo.Cmd("lonja", "buy") .. " [Paño de lino] 0.02 40")
+            .. " /lonja " .. Nexo.Cmd("lonja", "buy") .. Tr(" [Paño de lino] 0.02 40"))
         return
     end
     ns.BuySet(id, price, qty)

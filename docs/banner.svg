@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 340" width="1200" height="340" role="img" aria-label="Nexo: seis addons para World of Warcraft">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 340" width="1200" height="340" role="img" aria-label="Nexo: siete addons para World of Warcraft">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#14151c"/>
@@ -25,43 +25,48 @@
     <text x="600" y="62" font-size="15" letter-spacing="6" fill="#8b8ea3">ADDONS DE WORLD OF WARCRAFT</text>
     <text x="600" y="138" font-size="76" font-weight="700" letter-spacing="2" fill="#d9d9e6">NEXO</text>
     <rect x="450" y="160" width="300" height="3" rx="1.5" fill="url(#line)"/>
-    <text x="600" y="198" font-size="19" fill="#a9acbf">Un núcleo compartido y seis addons que registran tu cuenta</text>
+    <text x="600" y="198" font-size="19" fill="#a9acbf">Un núcleo compartido y siete addons que registran tu cuenta</text>
 
     <!-- líneas del núcleo a cada addon -->
     <g stroke="#2f3140" stroke-width="1.5" fill="none">
       <path d="M600 212 V232"/>
-      <path d="M600 232 H140 V252"/>
-      <path d="M600 232 H324 V252"/>
-      <path d="M600 232 H508 V252"/>
-      <path d="M600 232 H692 V252"/>
-      <path d="M600 232 H876 V252"/>
-      <path d="M600 232 H1060 V252"/>
+      <path d="M600 232 H108 V252"/>
+      <path d="M600 232 H272 V252"/>
+      <path d="M600 232 H436 V252"/>
+      <path d="M600 232 V252"/>
+      <path d="M600 232 H764 V252"/>
+      <path d="M600 232 H928 V252"/>
+      <path d="M600 232 H1092 V252"/>
     </g>
 
     <g font-size="20" font-weight="600">
       <g>
-        <rect x="60" y="252" width="160" height="50" rx="10" fill="#ffd100" fill-opacity="0.10" stroke="#ffd100" stroke-opacity="0.7"/>
-        <text x="140" y="284" fill="#ffd100">Tesorero</text>
+        <rect x="34" y="252" width="148" height="50" rx="10" fill="#ffd100" fill-opacity="0.10" stroke="#ffd100" stroke-opacity="0.7"/>
+        <text x="108" y="284" fill="#ffd100">Tesorero</text>
       </g>
       <g>
-        <rect x="244" y="252" width="160" height="50" rx="10" fill="#66c7ff" fill-opacity="0.10" stroke="#66c7ff" stroke-opacity="0.7"/>
-        <text x="324" y="284" fill="#66c7ff">Bitácora</text>
+        <rect x="198" y="252" width="148" height="50" rx="10" fill="#66c7ff" fill-opacity="0.10" stroke="#66c7ff" stroke-opacity="0.7"/>
+        <text x="272" y="284" fill="#66c7ff">Bitácora</text>
       </g>
       <g>
-        <rect x="428" y="252" width="160" height="50" rx="10" fill="#5cdb9e" fill-opacity="0.10" stroke="#5cdb9e" stroke-opacity="0.7"/>
-        <text x="508" y="284" fill="#5cdb9e">Alijo</text>
+        <rect x="362" y="252" width="148" height="50" rx="10" fill="#5cdb9e" fill-opacity="0.10" stroke="#5cdb9e" stroke-opacity="0.7"/>
+        <text x="436" y="284" fill="#5cdb9e">Alijo</text>
       </g>
       <g>
-        <rect x="612" y="252" width="160" height="50" rx="10" fill="#b88cff" fill-opacity="0.10" stroke="#b88cff" stroke-opacity="0.7"/>
-        <text x="692" y="284" fill="#b88cff">Senda</text>
+        <rect x="526" y="252" width="148" height="50" rx="10" fill="#b88cff" fill-opacity="0.10" stroke="#b88cff" stroke-opacity="0.7"/>
+        <text x="600" y="284" fill="#b88cff">Senda</text>
       </g>
       <g>
-        <rect x="796" y="252" width="160" height="50" rx="10" fill="#e0a84c" fill-opacity="0.10" stroke="#e0a84c" stroke-opacity="0.7"/>
-        <text x="876" y="284" fill="#e0a84c">Oficio</text>
+        <rect x="690" y="252" width="148" height="50" rx="10" fill="#e0a84c" fill-opacity="0.10" stroke="#e0a84c" stroke-opacity="0.7"/>
+        <text x="764" y="284" fill="#e0a84c">Oficio</text>
       </g>
       <g>
-        <rect x="980" y="252" width="160" height="50" rx="10" fill="#f0786a" fill-opacity="0.10" stroke="#f0786a" stroke-opacity="0.7"/>
-        <text x="1060" y="284" fill="#f0786a">Lonja</text>
+        <rect x="854" y="252" width="148" height="50" rx="10" fill="#f0786a" fill-opacity="0.10" stroke="#f0786a" stroke-opacity="0.7"/>
+        <text x="928" y="284" fill="#f0786a">Lonja</text>
+      </g>
+      <g>
+        <rect x="1018" y="252" width="148" height="50" rx="10" fill="#73ccff" fill-opacity="0.10" stroke="#73ccff" stroke-opacity="0.7"/>
+        <text x="1092" y="284" fill="#73ccff">Vuelo</text>
       </g>
     </g>
   </g>

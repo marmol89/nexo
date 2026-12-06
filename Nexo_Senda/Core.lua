@@ -1,7 +1,6 @@
 local Tr = Nexo.T
 Nexo.Dict({
     ["Senda"] = "Path",
-    ["Nivel"] = "Level",
     [" alcanzado. El nivel "] = " reached. Level ",
     [" te llevó "] = " took you ",
     ["aviso al subir de nivel "] = "level-up alert ",
@@ -56,6 +55,13 @@ Nexo.Dict({
     [" muertes en la sesión"] = " deaths in the session",
     [" misión"] = " quest",
     [" misiones"] = " quests",
+    ["Muertes"] = "Deaths",
+    ["Alcanzado"] = "Reached",
+    ["Completado"] = "Completed",
+    ["Experiencia"] = "Experience",
+    ["Media"] = "Average",
+    ["Niveles"] = "Levels",
+    ["Tiempo"] = "Time",
 })
 -- Senda: registro de la subida de nivel
 local ADDON, ns = ...
@@ -460,7 +466,7 @@ SlashCmdList.SENDA = function(msg)
     elseif msg == Cmd("minimap") then
         print(P .. Tr("botón del minimapa (compartido, Nexo) ") .. (N.ToggleMinimap() and Tr("oculto") or Tr("visible")) .. ".")
     elseif msg == Cmd("help") then
-        print(P .. "comandos:")
+        print(P .. Tr("comandos:"))
         print("  |cffffff00/senda|r - " .. Tr("abrir/cerrar la ventana"))
         print("  |cffffff00/senda " .. Cmd("announce") .. "|r - " .. Tr("activar/desactivar el resumen en el chat al subir de nivel"))
         print("  |cffffff00/senda " .. Cmd("minimap") .. "|r - " .. Tr("mostrar/ocultar el botón del minimapa"))

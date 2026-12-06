@@ -97,9 +97,9 @@ local slots, gridLabels = K.Chart(chart, {
     tooltip = function(self, e)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:AddLine(DAY_NAMES[tonumber(date("%w", e.t)) + 1] .. " " .. date("%d/%m/%Y", e.t), ACC[1], ACC[2], ACC[3])
-        GameTooltip:AddDoubleLine("Jugado", ns.Dur(e.s), 0.8, 0.8, 0.8, 1, 1, 1)
+        GameTooltip:AddDoubleLine(Tr("Jugado"), ns.Dur(e.s), 0.8, 0.8, 0.8, 1, 1, 1)
         if e.a > 0 then
-            GameTooltip:AddDoubleLine("Activo", ns.Dur(e.s - e.a), ACC[1], ACC[2], ACC[3], 1, 1, 1)
+            GameTooltip:AddDoubleLine(Tr("Activo"), ns.Dur(e.s - e.a), ACC[1], ACC[2], ACC[3], 1, 1, 1)
             GameTooltip:AddDoubleLine(Tr("Ausente (AFK)"), ns.Dur(e.a), AFK[1], AFK[2], AFK[3], 1, 1, 1)
         end
         if e.est > 0 then
@@ -162,7 +162,7 @@ for i = 1, RANK_ROWS do
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         if e.key then
             GameTooltip:AddLine("|c" .. ClassHex(e.class) .. e.name .. "|r")
-            GameTooltip:AddDoubleLine("Nivel", tostring(e.level or "?"), 0.7, 0.7, 0.7, 1, 1, 1)
+            GameTooltip:AddDoubleLine(Tr("Nivel"), tostring(e.level or "?"), 0.7, 0.7, 0.7, 1, 1, 1)
             GameTooltip:AddDoubleLine(Tr("Jugado en el periodo"), ns.Dur(e.sec), 0.7, 0.7, 0.7, 1, 1, 1)
             GameTooltip:AddLine(" ")
             GameTooltip:AddLine(Tr("Clic para ver solo este personaje"), 0.6, 0.6, 0.6)
@@ -194,7 +194,7 @@ local sess = Panel(main)
 sess:SetPoint("TOPLEFT", chart, "TOPRIGHT", 10, 0)
 sess:SetPoint("TOPRIGHT", main, "TOPRIGHT", -PAD, TOP_Y)
 sess:SetHeight(contentH)
-SectionTitle(sess, "Sesiones")
+SectionTitle(sess, Tr("Sesiones"))
 local sessCount = Text(sess, 10)
 sessCount:SetPoint("TOPRIGHT", -10, -10)
 sessCount:SetTextColor(0.55, 0.55, 0.55)
@@ -244,14 +244,14 @@ for i = 1, SESS_ROWS do
         if not e then return end
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
         GameTooltip:AddLine(e.live and Tr("Sesión en curso") or (e.est and Tr("Sesión estimada") or Tr("Sesión")), ACC[1], ACC[2], ACC[3])
-        GameTooltip:AddDoubleLine("Personaje", "|c" .. ClassHex(e.class) .. e.char .. "|r", 0.7, 0.7, 0.7)
-        GameTooltip:AddDoubleLine("Inicio", date("%d/%m/%Y %H:%M", e.s), 0.7, 0.7, 0.7, 1, 1, 1)
-        if not e.live then GameTooltip:AddDoubleLine("Fin", date("%d/%m/%Y %H:%M", e.s + e.d), 0.7, 0.7, 0.7, 1, 1, 1) end
+        GameTooltip:AddDoubleLine(Tr("Personaje"), "|c" .. ClassHex(e.class) .. e.char .. "|r", 0.7, 0.7, 0.7)
+        GameTooltip:AddDoubleLine(Tr("Inicio"), date("%d/%m/%Y %H:%M", e.s), 0.7, 0.7, 0.7, 1, 1, 1)
+        if not e.live then GameTooltip:AddDoubleLine(Tr("Fin"), date("%d/%m/%Y %H:%M", e.s + e.d), 0.7, 0.7, 0.7, 1, 1, 1) end
         GameTooltip:AddDoubleLine(Tr("Duración"), ns.Dur(e.d), 0.7, 0.7, 0.7, 1, 1, 1)
         if e.a > 0 then GameTooltip:AddDoubleLine(Tr("Ausente (AFK)"), ns.Dur(e.a), 0.7, 0.7, 0.7, 1, 1, 1) end
         if e.z and e.z ~= "" then GameTooltip:AddDoubleLine(Tr("Zona principal"), e.z, 0.7, 0.7, 0.7, 1, 1, 1) end
         local lt = LevelText(e)
-        if lt then GameTooltip:AddDoubleLine("Subida", lt, 0.7, 0.7, 0.7, 1, 0.82, 0) end
+        if lt then GameTooltip:AddDoubleLine(Tr("Subida"), lt, 0.7, 0.7, 0.7, 1, 0.82, 0) end
         if e.est then
             GameTooltip:AddLine(" ")
             GameTooltip:AddLine(Tr("Calculada con los movimientos de oro de Tesorero."), 0.6, 0.6, 0.6)
@@ -453,7 +453,7 @@ function ns.Refresh()
 
     -- Sesiones
     sessData = ns.Sessions(state.filter, state.period, 500)
-    sessCount:SetText(#sessData >= 500 and Tr("500+ sesiones") or Plural(#sessData, Tr("sesión"), "sesiones"))
+    sessCount:SetText(#sessData >= 500 and Tr("500+ sesiones") or Plural(#sessData, "sesión", "sesiones"))
     UpdateSessions()
 
     -- Estadísticas
