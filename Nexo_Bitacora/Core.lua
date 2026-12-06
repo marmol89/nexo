@@ -5,8 +5,6 @@ Nexo.Dict({
     [" sesión pasada estimada"] = " estimated past session",
     [" sesiones pasadas estimadas"] = " estimated past sessions",
     [" a partir de Tesorero. Para quitarlas: "] = " from Tesorero. To remove them: ",
-    [". Escribe "] = ". Type ",
-    [" para hacerlo."] = " to do it.",
     ["no encuentro datos de Tesorero (¿está instalado y activado?)."] = "I can't find Tesorero data (is it installed and enabled?).",
     ["no hay nada nuevo que importar de Tesorero."] = "there is nothing new to import from Tesorero.",
     [" sesión estimada añadida"] = " estimated session added",
@@ -15,11 +13,8 @@ Nexo.Dict({
     [" sesión estimada eliminada"] = " estimated session removed",
     [" sesiones estimadas eliminadas"] = " estimated sessions removed",
     [". No se volverá a importar hasta que escribas "] = ". It will not be imported again until you type ",
-    ["abrir/cerrar la ventana"] = "open/close the window",
-    ["mostrar/ocultar el botón del minimapa"] = "show/hide the minimap button",
     ["estimar el historial anterior a partir de Tesorero"] = "estimate the earlier history from Tesorero",
     ["borrar lo estimado y dejar solo lo medido"] = "delete the estimated and keep only the measured",
-    ["borrar el registro de este personaje"] = "delete this character's log",
     ["Bitácora"] = "Logbook",
     ["Tiempo de juego · WoW Forever"] = "Playtime · WoW Forever",
     ["Tiempo total"] = "Total time",
@@ -64,8 +59,6 @@ Nexo.Dict({
     ["clic = ver ese personaje"] = "click = see that character",
     ["500+ sesiones"] = "500+ sessions",
     ["sesión"] = "session",
-    ["día"] = "day",
-    ["días"] = "days",
     ["récord: "] = "record: ",
     ["Últimos 7 días"] = "Last 7 days",
     ["Total del personaje"] = "Character total",
@@ -90,11 +83,12 @@ local RESUME_GAP = 180    -- si vuelves antes de esto (p. ej. /reload), sigue la
 local MIN_SESSION = 60    -- las sesiones más cortas no se guardan
 local MAX_SESSIONS = 600  -- sesiones guardadas por personaje (los totales por día nunca se pierden)
 local TRIM_TO = 500
+local P = "|cff66c7ffBitácora:|r "
 
 ---------------------------------------------------------------------------
 -- Formato y fechas: los del núcleo
 ---------------------------------------------------------------------------
-ns.Dur, ns.DayKey, ns.DayKeyToTime, ns.MidnightDaysAgo = N.Dur, N.DayKey, N.DayKeyToTime, N.MidnightDaysAgo
+ns.Dur, ns.DayKeyToTime = N.Dur, N.DayKeyToTime
 local DayKey = N.DayKey
 
 -- Número de día correlativo (para calcular rachas sin líos de cambio de hora)
@@ -149,11 +143,7 @@ local function StartSession()
         local lvl = UnitLevel("player")
         session = { s = now, d = 0, a = 0, l0 = lvl, l1 = lvl, z = CurrentZone() }
         ss[#ss + 1] = session
-        if #ss > MAX_SESSIONS then
-            local keep = {}
-            for i = #ss - TRIM_TO + 1, #ss do keep[#keep + 1] = ss[i] end
-            char.sessions = keep
-        end
+        if #ss > MAX_SESSIONS then char.sessions = N.Tail(ss, TRIM_TO) end
     end
     ns.session = session
 end
@@ -331,20 +321,7 @@ end)
 ---------------------------------------------------------------------------
 -- Agregados para la interfaz
 ---------------------------------------------------------------------------
-local PERIOD_DAYS = N.PERIOD_DAYS
-ns.PERIODS = N.PERIODS
-
 function ns.CharList() return N.Keys(db.chars) end
-
-local function EachChar(filter, fn) N.EachChar(db.chars, filter, fn) end
-
--- Conjunto de días válidos del periodo (nil = todos)
-local function ValidDays(period)
-    if period == "all" then return nil end
-    local v = {}
-    for n = 0, PERIOD_DAYS[period] - 1 do v[DayKey(time() - n * DAY)] = true end
-    return v
-end
 
 local function TrackedTotal(c)
     local sum = 0
@@ -355,7 +332,7 @@ end
 -- Tiempo total (el /played real si se conoce; si no, lo registrado), nº de personajes, tiempo en el nivel
 function ns.TotalPlayed(filter)
     local sum, n, lvl = 0, 0, 0
-    EachChar(filter, function(c)
+    N.EachChar(db.chars, filter, function(c)
         sum = sum + (c.played or TrackedTotal(c))
         lvl = lvl + (c.playedLevel or 0)
         n = n + 1
@@ -365,9 +342,9 @@ end
 
 -- Resumen del periodo: total, AFK, días jugados, mejor día, día de la semana favorito y rachas
 function ns.Summary(filter, period)
-    local valid = ValidDays(period)
+    local valid = N.PeriodDays(period)
     local byDay, played = {}, {}
-    EachChar(filter, function(c)
+    N.EachChar(db.chars, filter, function(c)
         for dk, day in pairs(c.days) do
             if day.t > 0 then played[dk] = true end
             if not valid or valid[dk] then
@@ -415,25 +392,21 @@ end
 
 -- Serie diaria de los últimos n días (antiguo -> reciente)
 function ns.DailySeries(filter, n)
-    local series = {}
-    for i = n - 1, 0, -1 do
-        local t = time() - i * DAY
-        local dk = DayKey(t)
+    return N.LastDays(n, function(t, dk)
         local e = { t = t, s = 0, a = 0, est = 0 }
-        EachChar(filter, function(c)
+        N.EachChar(db.chars, filter, function(c)
             local day = c.days[dk]
             if day then e.s, e.a, e.est = e.s + day.t, e.a + day.a, e.est + (day.e or 0) end
         end)
-        series[#series + 1] = e
-    end
-    return series
+        return e
+    end)
 end
 
 -- Tiempo por zona en el periodo, de mayor a menor
 function ns.Zones(filter, period)
-    local valid = ValidDays(period)
+    local valid = N.PeriodDays(period)
     local sum = {}
-    EachChar(filter, function(c)
+    N.EachChar(db.chars, filter, function(c)
         for dk, day in pairs(c.days) do
             if (not valid or valid[dk]) and day.z then
                 for zone, s in pairs(day.z) do sum[zone] = (sum[zone] or 0) + s end
@@ -448,7 +421,7 @@ end
 
 -- Tiempo por personaje en el periodo, de mayor a menor
 function ns.CharRanking(period)
-    local valid = ValidDays(period)
+    local valid = N.PeriodDays(period)
     local list = {}
     for k, c in pairs(db.chars) do
         local s = 0
@@ -465,9 +438,9 @@ end
 
 -- Sesiones del periodo, de la más reciente a la más antigua
 function ns.Sessions(filter, period, limit)
-    local since = (period == "all") and 0 or ns.MidnightDaysAgo(PERIOD_DAYS[period] - 1)
+    local since = N.PeriodStart(period)
     local list = {}
-    EachChar(filter, function(c, k)
+    N.EachChar(db.chars, filter, function(c, k)
         for i = #c.sessions, 1, -1 do
             local e = c.sessions[i]
             if e.s + e.d < since then break end
@@ -480,8 +453,7 @@ function ns.Sessions(filter, period, limit)
         end
     end)
     table.sort(list, function(a, b) return a.s > b.s end)
-    if #list > limit then for i = #list, limit + 1, -1 do list[i] = nil end end
-    return list
+    return N.Cap(list, limit)
 end
 
 ---------------------------------------------------------------------------
@@ -500,7 +472,7 @@ ev:SetScript("OnEvent", function(self, event, ...)
         if db.settings.import ~= false then
             local n = ns.ImportTesorero()
             if n and n > 0 then
-                print("|cff66c7ffBitácora:|r " .. n .. (n == 1 and Tr(" sesión pasada estimada") or Tr(" sesiones pasadas estimadas"))
+                print(P .. n .. (n == 1 and Tr(" sesión pasada estimada") or Tr(" sesiones pasadas estimadas"))
                     .. Tr(" a partir de Tesorero. Para quitarlas: ") .. "|cffffff00/bita " .. N.Cmd("bitacora", "removeEstimated") .. "|r")
             end
         end
@@ -520,9 +492,9 @@ N.Reg(ev, "ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_LEVEL_UP")
 ---------------------------------------------------------------------------
 SLASH_BITACORA1, SLASH_BITACORA2 = "/bitacora", "/bita"
 SlashCmdList.BITACORA = function(msg)
-    msg = (msg or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
-    local P = "|cff66c7ffBitácora:|r "
+    msg = N.Trim(msg):lower()
     local Cmd = function(k) return N.Cmd("bitacora", k) end
+    local Help = function(cmd, text) N.PrintHelpLine("/bita", cmd, text) end
     if msg == Cmd("resetConfirm") then
         db.chars[charKey] = nil
         InitDB()
@@ -532,7 +504,7 @@ SlashCmdList.BITACORA = function(msg)
         print(P .. Tr("registro de este personaje borrado."))
         if ns.Refresh then ns.Refresh() end
     elseif msg == Cmd("reset") then
-        print(P .. Tr("esto borrará TODO el registro de ") .. charKey .. Tr(". Escribe ") .. "|cffffff00/bita " .. Cmd("resetConfirm") .. "|r" .. Tr(" para hacerlo."))
+        N.PrintResetAsk(P, Tr("esto borrará TODO el registro de ") .. charKey, "/bita", Cmd("resetConfirm"))
     elseif msg == Cmd("import") then
         db.settings.import = true
         local n = ns.ImportTesorero()
@@ -550,14 +522,14 @@ SlashCmdList.BITACORA = function(msg)
         print(P .. n .. (n == 1 and Tr(" sesión estimada eliminada") or Tr(" sesiones estimadas eliminadas")) .. Tr(". No se volverá a importar hasta que escribas ") .. "|cffffff00/bita " .. Cmd("import") .. "|r")
         if ns.Refresh then ns.Refresh() end
     elseif msg == Cmd("minimap") then
-        print(P .. Tr("botón del minimapa (compartido, Nexo) ") .. (N.ToggleMinimap() and Tr("oculto") or Tr("visible")) .. ".")
+        N.PrintMinimap(P)
     elseif msg == Cmd("help") then
         print(P .. Tr("comandos:"))
-        print("  |cffffff00/bita|r - " .. Tr("abrir/cerrar la ventana"))
-        print("  |cffffff00/bita " .. Cmd("minimap") .. "|r - " .. Tr("mostrar/ocultar el botón del minimapa"))
-        print("  |cffffff00/bita " .. Cmd("import") .. "|r - " .. Tr("estimar el historial anterior a partir de Tesorero"))
-        print("  |cffffff00/bita " .. Cmd("removeEstimated") .. "|r - " .. Tr("borrar lo estimado y dejar solo lo medido"))
-        print("  |cffffff00/bita " .. Cmd("reset") .. "|r - " .. Tr("borrar el registro de este personaje"))
+        Help(nil, Tr("abrir/cerrar la ventana"))
+        Help(Cmd("minimap"), Tr("mostrar/ocultar el botón del minimapa"))
+        Help(Cmd("import"), Tr("estimar el historial anterior a partir de Tesorero"))
+        Help(Cmd("removeEstimated"), Tr("borrar lo estimado y dejar solo lo medido"))
+        Help(Cmd("reset"), Tr("borrar el registro de este personaje"))
     else
         if ns.Toggle then ns.Toggle() end
     end

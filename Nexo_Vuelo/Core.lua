@@ -15,7 +15,6 @@ Nexo.Dict({
     ["mostrar/ocultar el contador para colocarlo (se arrastra con el ratón)"] = "show/hide the counter to place it (drag it with the mouse)",
     ["devolver el contador a su sitio"] = "return the counter to its place",
     ["activar/desactivar los avisos en el chat"] = "turn chat alerts on/off",
-    ["mostrar/ocultar el botón del minimapa"] = "show/hide the minimap button",
     ["Arrástrame donde quieras"] = "Drag me wherever you want",
     ["a "] = "to ",
     ["En vuelo"] = "In flight",
@@ -281,8 +280,9 @@ N.Reg(ev, "ADDON_LOADED", "PLAYER_ENTERING_WORLD")
 ---------------------------------------------------------------------------
 SLASH_VUELO1 = "/vuelo"
 SlashCmdList.VUELO = function(msg)
-    msg = (msg or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
+    msg = N.Trim(msg):lower()
     local Cmd = function(k) return N.Cmd("vuelo", k) end
+    local Help = function(cmd, text) N.PrintHelpLine("/vuelo", cmd, text) end
     if msg == Cmd("center") then
         ns.ResetPos()
         print(P .. Tr("contador devuelto a su sitio."))
@@ -290,13 +290,13 @@ SlashCmdList.VUELO = function(msg)
         db.settings.chat = not db.settings.chat
         print(P .. Tr("avisos en el chat ") .. (db.settings.chat and Tr("activados") or Tr("desactivados")) .. ".")
     elseif msg == Cmd("minimap") then
-        print(P .. Tr("botón del minimapa (compartido, Nexo) ") .. (N.ToggleMinimap() and Tr("oculto") or Tr("visible")) .. ".")
+        N.PrintMinimap(P)
     elseif msg == Cmd("help") then
-        print(P .. N.Plural(ns.RouteCount(), Tr("ruta medida"), Tr("rutas medidas")) .. Tr(". Comandos:"))
-        print("  |cffffff00/vuelo|r - " .. Tr("mostrar/ocultar el contador para colocarlo (se arrastra con el ratón)"))
-        print("  |cffffff00/vuelo " .. Cmd("center") .. "|r - " .. Tr("devolver el contador a su sitio"))
-        print("  |cffffff00/vuelo " .. Cmd("chat") .. "|r - " .. Tr("activar/desactivar los avisos en el chat"))
-        print("  |cffffff00/vuelo " .. Cmd("minimap") .. "|r - " .. Tr("mostrar/ocultar el botón del minimapa"))
+        print(P .. N.Plural(ns.RouteCount(), "ruta medida", "rutas medidas") .. Tr(". Comandos:"))
+        Help(nil, Tr("mostrar/ocultar el contador para colocarlo (se arrastra con el ratón)"))
+        Help(Cmd("center"), Tr("devolver el contador a su sitio"))
+        Help(Cmd("chat"), Tr("activar/desactivar los avisos en el chat"))
+        Help(Cmd("minimap"), Tr("mostrar/ocultar el botón del minimapa"))
     else
         ns.Toggle()
     end

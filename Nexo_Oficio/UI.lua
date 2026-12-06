@@ -93,17 +93,16 @@ local search = K.Search(main, {
 })
 
 -- Clic izquierdo: profesión siguiente; derecho: anterior; la primera opción es "todas"
-local profBtn = Button(main, 190, 22, "", function(_, mouse)
+local profBtn = K.Cycle(main, 190, 22, Tr("Profesión"), function(dir)
     local list = ProfNames()
     local idx = 0
     for i, name in ipairs(list) do if name == state.prof then idx = i end end
-    if mouse == "RightButton" then idx = idx - 1 else idx = idx + 1 end
+    idx = idx + dir
     if idx > #list then idx = 0 elseif idx < 0 then idx = #list end
     state.prof = list[idx]
     ResetScroll()
     ns.Refresh()
 end)
-profBtn:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 profBtn:SetPoint("LEFT", search, "RIGHT", 10, 0)
 local profArrows = Text(profBtn, 11)
 profArrows:SetPoint("RIGHT", -8, 0)
@@ -457,11 +456,6 @@ N.Register({
     tooltip = ShowSummaryTooltip,
     data = "OficioDB",
 })
-
--- Menú de complementos (AddonCompartment)
-function Oficio_OnCompartmentClick() ns.Toggle() end
-function Oficio_OnCompartmentEnter(_, button) ShowSummaryTooltip(button or UIParent, "ANCHOR_LEFT") end
-function Oficio_OnCompartmentLeave() GameTooltip:Hide() end
 
 ---------------------------------------------------------------------------
 -- Inicio

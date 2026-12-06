@@ -25,7 +25,6 @@ Nexo.Dict({
     ["Exportar / importar"] = "Export / import",
     ["Exportar e importar para cambiar de ordenador"] = "Export and import to change computer",
     ["|cffffff00Clic|r para elegir · |cffffff00Arrastrar|r para mover"] = "|cffffff00Click|r to choose · |cffffff00Drag|r to move",
-    ["Datos"] = "Data",
     ["Exportar"] = "Export",
     ["Importar"] = "Import",
     [", comprimido"] = ", compressed",
@@ -113,6 +112,19 @@ function N.FillRows(scroll, rows, rowH, data, fill)
             r:Hide()
         end
     end
+end
+
+-- Resalta una fila (r.hl) mientras el ratón está encima y la apaga y esconde el tooltip al salir.
+-- onEnter(r) = lo que se hace además al entrar, normalmente enseñar el tooltip de la fila (r.data)
+function N.HoverRow(r, onEnter)
+    r:SetScript("OnEnter", function(self)
+        self.hl:Show()
+        if onEnter then onEnter(self) end
+    end)
+    r:SetScript("OnLeave", function(self)
+        self.hl:Hide()
+        GameTooltip:Hide()
+    end)
 end
 
 -- Pone el enlace de un objeto en el cuadro de chat abierto; devuelve true si lo hizo
@@ -395,8 +407,9 @@ function N.Kit(t)
         -- "Todos los personajes". fallback = color "ffrrggbb" si no se conoce la clase.
         function b:SetChar(key, c, fallback)
             if key then
+                local lvl = c and c.level
                 self.text:SetText("|c" .. N.ClassHex(c and c.class, fallback) .. N.ShortName(key)
-                    .. Tr("|r  |cff888888nivel ") .. ((c and c.level) or "?") .. "|r")
+                    .. Tr("|r  |cff888888nivel ") .. ((lvl and lvl > 0) and lvl or "?") .. "|r")
             else
                 self.text:SetText(accHex .. Tr("Todos los personajes|r"))
             end
@@ -405,9 +418,13 @@ function N.Kit(t)
     end
 
     -- Ventana con selector de personaje y pestañas de periodo ya colocados (Tesorero, Bitácora).
-    -- o = K.Window + { state, list, all, pad, onChange() }. El periodo elegido se guarda en
-    -- state.period y en settings().period, y luego se llama a onChange().
-    -- Devuelve main, close, charBtn, periodBtns y periodHint.
+    -- o = K.Window + { state, list, all, pad, onChange(), allHint }. El periodo elegido se guarda en
+    -- state.period y en settings().period, y luego se llama a onChange(). allHint = el texto que
+    -- acompaña al periodo «siempre» ("desde que instalaste ..."); el de los demás periodos es el de Nexo.
+    -- Devuelve main, close, charBtn, periodBtns y periodHint. Además, a la ventana le añade:
+    --   main:Start(db, claveDelPersonaje)   al iniciar: el periodo guardado y ese personaje, y su posición
+    --   main:Sync(db)                       al repintar: false si la ventana no se ve (o aún no hay datos);
+    --                                       si no, pone al día el selector de personaje y los periodos
     function K.Dashboard(o)
         local main, close = K.Window(o)
         local charBtn = K.CharPicker(main, close, o.state, o.list, o.onChange, o.all)
@@ -417,6 +434,23 @@ function N.Kit(t)
             if st then st.period = period end
             o.onChange()
         end)
+        local hints = { today = Tr("desde las 00:00 de hoy"), week = Tr("últimos 7 días"), month = Tr("últimos 30 días"), all = o.allHint }
+
+        function main:Start(db, key)
+            o.state.period = db.settings.period or "week"
+            o.state.filter = key
+            self:RestorePos()
+        end
+
+        function main:Sync(db)
+            if not self:IsShown() or not db then return false end
+            local st = o.state
+            if st.filter and not db.chars[st.filter] then st.filter = nil end
+            charBtn:SetChar(st.filter, db.chars[st.filter])
+            periodBtns:Select(st.period)
+            periodHint:SetText(hints[st.period])
+            return true
+        end
         return main, close, charBtn, periodBtns, periodHint
     end
 
@@ -562,6 +596,33 @@ function N.Kit(t)
         return stats
     end
 
+    -- Estadísticas al pie de un panel (un historial, una lista de sesiones): una línea fina y, debajo, la
+    -- rejilla de K.StatGrid. h = alto de la zona, names = el nombre de cada dato. Devuelve la rejilla.
+    function K.StatsBox(panel, h, names)
+        local box = CreateFrame("Frame", nil, panel)
+        box:SetPoint("BOTTOMLEFT", 6, 6)
+        box:SetPoint("BOTTOMRIGHT", -6, 6)
+        box:SetHeight(h - 4)
+        local line = Tex(box, "ARTWORK", acc[1], acc[2], acc[3], 0.25)
+        line:SetHeight(1)
+        line:SetPoint("TOPLEFT", 2, 0)
+        line:SetPoint("TOPRIGHT", -2, 0)
+        return K.StatGrid(box, names)
+    end
+
+    -- Panel del gráfico de los últimos días (Tesorero, Bitácora): título arriba a la izquierda y la leyenda a la
+    -- derecha. Está en (x, y) con ancho w y alto h; el gráfico se monta encima con K.Chart. Devuelve el panel.
+    function K.ChartPanel(parent, x, y, w, h, title, legend)
+        local chart = K.Panel(parent)
+        chart:SetPoint("TOPLEFT", x, y)
+        chart:SetSize(w, h)
+        K.SectionTitle(chart, title)
+        local text = Text(chart, 10)
+        text:SetPoint("TOPRIGHT", -10, -10)
+        text:SetText(legend)
+        return chart
+    end
+
     -- Pie de la ventana: línea, texto a la izquierda y ayuda a la derecha.
     -- o = { h = alto del pie, pad = margen lateral, right = texto de la derecha }
     -- Devuelve el texto de la izquierda y el de la derecha.
@@ -607,9 +668,27 @@ function N.Kit(t)
         s:SetScript("OnTextChanged", function(self)
             local text = self:GetText() or ""
             hint:SetShown(text == "")
-            o.onChange((text:lower():gsub("^%s+", ""):gsub("%s+$", "")))
+            o.onChange(N.Trim(text):lower())
         end)
         return s
+    end
+
+    -- Fila de una lista con barra de desplazamiento (scroll): la número i, de alto rowH, a top píxeles del
+    -- borde de arriba de parent. Trae fondo de cebra (r.bg) y el resalte r.hl, apagado (ver N.HoverRow).
+    -- kind = "Button" o "Frame" (por defecto); un "Frame" también recibe el ratón.
+    function K.Row(parent, scroll, i, rowH, top, kind)
+        kind = kind or "Frame"
+        local r = CreateFrame(kind, nil, parent)
+        r:SetHeight(rowH)
+        r:SetPoint("TOPLEFT", 6, -top - (i - 1) * rowH)
+        r:SetPoint("RIGHT", scroll, "RIGHT", 0, 0)
+        if kind == "Frame" then r:EnableMouse(true) end
+        r.bg = Tex(r, "BACKGROUND", 1, 1, 1, (i % 2 == 0) and 0.03 or 0)
+        r.bg:SetAllPoints()
+        r.hl = Tex(r, "BACKGROUND", acc[1], acc[2], acc[3], 0.08, 1)
+        r.hl:SetAllPoints()
+        r.hl:Hide()
+        return r
     end
 
     -- Lista con barra de desplazamiento en su propio panel. Cada fila trae icono y nombre.
@@ -638,15 +717,7 @@ function N.Kit(t)
         list.scroll = scroll
 
         for i = 1, o.rows do
-            local r = CreateFrame("Button", nil, panel)
-            r:SetHeight(o.rowH)
-            r:SetPoint("TOPLEFT", 6, -30 - (i - 1) * o.rowH)
-            r:SetPoint("RIGHT", scroll, "RIGHT", 0, 0)
-            r.bg = Tex(r, "BACKGROUND", 1, 1, 1, (i % 2 == 0) and 0.03 or 0)
-            r.bg:SetAllPoints()
-            r.hl = Tex(r, "BACKGROUND", acc[1], acc[2], acc[3], 0.08, 1)
-            r.hl:SetAllPoints()
-            r.hl:Hide()
+            local r = K.Row(panel, scroll, i, o.rowH, 30, "Button")
             r.sel = Tex(r, "BACKGROUND", acc[1], acc[2], acc[3], 0.16, 2)
             r.sel:SetAllPoints()
             r.sel:Hide()
@@ -660,13 +731,8 @@ function N.Kit(t)
             r.name:SetJustifyH("LEFT")
             r.name:SetWordWrap(false)
             if o.build then o.build(r, i) end
-            r:SetScript("OnEnter", function(self)
-                self.hl:Show()
+            N.HoverRow(r, function(self)
                 if self.data and o.item then N.ItemTooltip(self, o.item(self.data)) end
-            end)
-            r:SetScript("OnLeave", function(self)
-                self.hl:Hide()
-                GameTooltip:Hide()
             end)
             r:SetScript("OnClick", function(self)
                 local e = self.data
@@ -1004,11 +1070,9 @@ local function MenuRow(i)
     r.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     r.name = Text(r, 12)
     r.name:SetPoint("LEFT", 28, 0)
-    r:SetScript("OnEnter", function(self)
-        self.hl:Show()
+    N.HoverRow(r, function(self)
         if self.def and self.def.tooltip then self.def.tooltip(self, "ANCHOR_LEFT") end
     end)
-    r:SetScript("OnLeave", function(self) self.hl:Hide() GameTooltip:Hide() end)
     r:SetScript("OnClick", function(self)
         menu:Hide()
         if self.def and self.def.toggle then self.def.toggle() end
@@ -1049,6 +1113,13 @@ local function ShowMenu()
 end
 
 function N.Register(def)
+    -- Menú de complementos del juego (AddonCompartment): el .toc de cada addon nombra tres funciones
+    -- globales, <id>_OnCompartmentClick / OnEnter / OnLeave, que aquí salen de toggle y tooltip
+    _G[def.id .. "_OnCompartmentClick"] = function() if def.toggle then def.toggle() end end
+    _G[def.id .. "_OnCompartmentEnter"] = function(_, button)
+        if def.tooltip then def.tooltip(button or UIParent, "ANCHOR_LEFT") end
+    end
+    _G[def.id .. "_OnCompartmentLeave"] = function() GameTooltip:Hide() end
     for i, d in ipairs(addons) do
         if d.id == def.id then addons[i] = def; UpdateMinimapButton() return end
     end

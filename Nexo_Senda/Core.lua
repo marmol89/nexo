@@ -4,12 +4,7 @@ Nexo.Dict({
     [" alcanzado. El nivel "] = " reached. Level ",
     [" te llevó "] = " took you ",
     ["aviso al subir de nivel "] = "level-up alert ",
-    [". Escribe "] = ". Type ",
-    [" para hacerlo."] = " to do it.",
-    ["abrir/cerrar la ventana"] = "open/close the window",
     ["activar/desactivar el resumen en el chat al subir de nivel"] = "turn the chat summary on level-up on/off",
-    ["mostrar/ocultar el botón del minimapa"] = "show/hide the minimap button",
-    ["borrar el registro de este personaje"] = "delete this character's log",
     ["Exploración"] = "Exploration",
     ["Nivel "] = "Level ",
     ["  |cff4ade80(en curso)|r"] = "  |cff4ade80(in progress)|r",
@@ -33,7 +28,6 @@ Nexo.Dict({
     ["Misiones entregadas"] = "Quests turned in",
     ["Ganancias cuyo origen no se pudo identificar."] = "Gains whose source could not be identified.",
     ["|cff4ade80en curso|r"] = "|cff4ade80in progress|r",
-    ["|r  |cff888888nivel "] = "|r  |cff888888level ",
     ["Sin experiencia que ganar en este nivel"] = "No experience to gain at this level",
     ["Entra con este personaje para ver su progreso"] = "Log in with this character to see its progress",
     ["|r  |cff888888· faltan "] = "|r  |cff888888· remaining ",
@@ -75,7 +69,7 @@ local MARK_WINDOW = 1.5   -- margen para relacionar una ganancia con su origen
 local P = "|cffb88cffSenda:|r "
 
 -- Formato: el del núcleo
-ns.Dur, ns.Num, ns.DayKey = N.Dur, N.Num, N.DayKey
+ns.Dur, ns.Num = N.Dur, N.Num
 local DayKey = N.DayKey
 
 ---------------------------------------------------------------------------
@@ -115,15 +109,9 @@ local function InitDB()
     db.chars = db.chars or {}
     db.settings = db.settings or {}
 
-    charKey = N.CharKey()
-    N.MergeEmptyRealm(db.chars, charKey, N.FullName())
-    db.chars[charKey] = db.chars[charKey] or { levels = {}, days = {} }
-    char = db.chars[charKey]
+    char, charKey = N.InitChar(db.chars, { levels = {}, days = {} })
     char.levels = char.levels or {}
     char.days = char.days or {}
-    local _, class = UnitClass("player")
-    char.class = class
-    char.name = N.FullName()
     ns.db, ns.char, ns.charKey = db, char, charKey
 end
 
@@ -448,8 +436,9 @@ hasTurnIn = Nexo.Reg(ev, "QUEST_TURNED_IN")
 ---------------------------------------------------------------------------
 SLASH_SENDA1 = "/senda"
 SlashCmdList.SENDA = function(msg)
-    msg = (msg or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
+    msg = N.Trim(msg):lower()
     local Cmd = function(k) return N.Cmd("senda", k) end
+    local Help = function(cmd, text) N.PrintHelpLine("/senda", cmd, text) end
     if msg == Cmd("resetConfirm") then
         db.chars[charKey] = nil
         InitDB()
@@ -459,18 +448,18 @@ SlashCmdList.SENDA = function(msg)
         print(P .. Tr("registro de este personaje borrado."))
         if ns.Refresh then ns.Refresh() end
     elseif msg == Cmd("reset") then
-        print(P .. Tr("esto borrará TODO el registro de ") .. charKey .. Tr(". Escribe ") .. "|cffffff00/senda " .. Cmd("resetConfirm") .. "|r" .. Tr(" para hacerlo."))
+        N.PrintResetAsk(P, Tr("esto borrará TODO el registro de ") .. charKey, "/senda", Cmd("resetConfirm"))
     elseif msg == Cmd("announce") then
         db.settings.announce = (db.settings.announce == false)
-        print(P .. Tr("aviso al subir de nivel ") .. (db.settings.announce and Tr("activado") or Tr("desactivado")) .. ".")
+        N.PrintToggle(P, Tr("aviso al subir de nivel "), db.settings.announce)
     elseif msg == Cmd("minimap") then
-        print(P .. Tr("botón del minimapa (compartido, Nexo) ") .. (N.ToggleMinimap() and Tr("oculto") or Tr("visible")) .. ".")
+        N.PrintMinimap(P)
     elseif msg == Cmd("help") then
         print(P .. Tr("comandos:"))
-        print("  |cffffff00/senda|r - " .. Tr("abrir/cerrar la ventana"))
-        print("  |cffffff00/senda " .. Cmd("announce") .. "|r - " .. Tr("activar/desactivar el resumen en el chat al subir de nivel"))
-        print("  |cffffff00/senda " .. Cmd("minimap") .. "|r - " .. Tr("mostrar/ocultar el botón del minimapa"))
-        print("  |cffffff00/senda " .. Cmd("reset") .. "|r - " .. Tr("borrar el registro de este personaje"))
+        Help(nil, Tr("abrir/cerrar la ventana"))
+        Help(Cmd("announce"), Tr("activar/desactivar el resumen en el chat al subir de nivel"))
+        Help(Cmd("minimap"), Tr("mostrar/ocultar el botón del minimapa"))
+        Help(Cmd("reset"), Tr("borrar el registro de este personaje"))
     else
         if ns.Toggle then ns.Toggle() end
     end

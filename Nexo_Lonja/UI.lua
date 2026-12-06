@@ -115,7 +115,7 @@ local K = N.Kit({
 local Panel, Text, Tex, Button, SectionTitle = K.Panel, K.Text, K.Tex, K.Button, K.SectionTitle
 local Plural = N.Plural
 local Money, Ago = ns.Money, ns.Ago
-local P = ACC_HEX .. "Lonja:|r "
+local P = ns.P
 
 local function ClassHex(class) return N.ClassHex(class, "ffe8d0cc") end
 
@@ -1084,11 +1084,6 @@ N.Register({
     tooltip = ShowSummaryTooltip,
     data = "LonjaDB",
 })
-
--- Menú de complementos (AddonCompartment)
-function Lonja_OnCompartmentClick() ns.Toggle() end
-function Lonja_OnCompartmentEnter(_, button) ShowSummaryTooltip(button or UIParent, "ANCHOR_LEFT") end
-function Lonja_OnCompartmentLeave() GameTooltip:Hide() end
 
 ---------------------------------------------------------------------------
 -- Inicio

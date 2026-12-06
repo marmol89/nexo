@@ -5,10 +5,8 @@ Nexo.Dict({
     ["Equipado"] = "Equipped",
     ["recuento en el tooltip de los objetos "] = "count in the item tooltip ",
     ["inventario de "] = "inventory of ",
-    ["abrir/cerrar la ventana"] = "open/close the window",
     ["abrir buscando ese texto"] = "open searching for that text",
     ["activar/desactivar el recuento en el tooltip de los objetos"] = "turn the item tooltip count on/off",
-    ["mostrar/ocultar el botón del minimapa"] = "show/hide the minimap button",
     ["borrar el inventario guardado de otro personaje"] = "delete the saved inventory of another character",
     ["Bolsas "] = "Bags ",
     ["Banda "] = "Warband ",
@@ -22,13 +20,10 @@ Nexo.Dict({
     ["Mayús+clic en la lista: enlazar en el chat"] = "Shift+click in the list: link in chat",
     ["Total en la cuenta: |cffffffff"] = "Total in the account: |cffffffff",
     ["|r  ·  vale "] = "|r  ·  worth ",
-    ["y "] = "and ",
     [" más"] = " more",
     ["bolsas vistas "] = "bags seen ",
     ["banco visto "] = "bank seen ",
     ["|cffffb347banco sin registrar: ábrelo con este personaje|r"] = "|cffffb347bank not recorded: open it with this character|r",
-    ["objeto"] = "item",
-    ["objetos"] = "items",
     ["sitio"] = "place",
     ["sitios"] = "places",
     ["Aquí no hay nada registrado todavía."] = "Nothing recorded here yet.",
@@ -274,9 +269,11 @@ function ns.TooltipEnabled()
     return not (IsAddOnLoaded and IsAddOnLoaded("BagBrother"))
 end
 
--- Para los demás addons
+-- Para los demás addons (lo equipado no cuenta en ninguna: no se puede vender)
 Alijo = {
-    -- Unidades de un objeto en bolsas y bancos de toda la cuenta (lo equipado no cuenta);
+    -- ¿Tiene Alijo ya sus datos? Antes de eso no se puede preguntarle nada.
+    Ready = function() return db ~= nil end,
+    -- Unidades de un objeto en bolsas y bancos de toda la cuenta;
     -- warband = sumar también el banco de la banda. nil si aún no hay datos.
     Have = function(id, warband)
         if not id or not db then return nil end
@@ -286,6 +283,30 @@ Alijo = {
         end
         local w = warband and db.warband and db.warband.items
         return total + (w and w[id] or 0)
+    end,
+    -- Unidades de cada objeto en bolsas y bancos de toda la cuenta: { [id] = unidades }.
+    -- warband = sumar también el banco de la banda. nil si aún no hay datos.
+    Totals = function(warband)
+        if not db then return nil end
+        local own = {}
+        local function add(items)
+            for id, n in pairs(items or {}) do own[id] = (own[id] or 0) + n end
+        end
+        for _, c in pairs(db.chars) do
+            add(c.bags)
+            add(c.bank)
+        end
+        if warband and db.warband then add(db.warband.items) end
+        return own
+    end,
+    -- Lo guardado de cada personaje: fn(clave, datos, bolsas, banco), con bolsas y banco como { [id] = unidades }.
+    -- warband = al final, una vez más para el banco de la banda: clave "@banda", datos nil y sus objetos en banco.
+    -- Devuelve false si aún no hay datos.
+    Each = function(fn, warband)
+        if not db then return false end
+        for key, c in pairs(db.chars) do fn(key, c, c.bags or {}, c.bank or {}) end
+        if warband and db.warband then fn(ns.WARBAND_KEY, nil, {}, db.warband.items or {}) end
+        return true
     end,
 }
 
@@ -335,32 +356,30 @@ Nexo.Reg(ev, "ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_LEVEL_UP",
 ---------------------------------------------------------------------------
 SLASH_ALIJO1 = "/alijo"
 SlashCmdList.ALIJO = function(msg)
-    msg = (msg or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    msg = Nexo.Trim(msg)
     local low = msg:lower()
     local P = "|cff5cdb9eAlijo:|r "
     local Cmd = function(k) return Nexo.Cmd("alijo", k) end
+    local Help = function(cmd, text) Nexo.PrintHelpLine("/alijo", cmd, text) end
+    local who = Nexo.Arg(low, Cmd("forget"))
     if low == Cmd("tooltip") then
         db.settings.tooltip = not ns.TooltipEnabled()
-        print(P .. Tr("recuento en el tooltip de los objetos ") .. (db.settings.tooltip and Tr("activado") or Tr("desactivado")) .. ".")
+        Nexo.PrintToggle(P, Tr("recuento en el tooltip de los objetos "), db.settings.tooltip)
     elseif low == Cmd("minimap") then
-        print(P .. Tr("botón del minimapa (compartido, Nexo) ") .. (Nexo.ToggleMinimap() and Tr("oculto") or Tr("visible")) .. ".")
-    elseif low:match("^" .. Cmd("forget") .. "%s+%S") then
-        local who = low:match("^" .. Cmd("forget") .. "%s+(.+)$")
-        local found = Nexo.FindChar(db.chars, who, charKey)
+        Nexo.PrintMinimap(P)
+    elseif who then
+        local found = Nexo.ForgetChar(db.chars, who, charKey, P)
         if found then
-            db.chars[found] = nil
             print(P .. Tr("inventario de ") .. found .. Tr(" borrado."))
             if ns.OnDataChanged then ns.OnDataChanged() end
-        else
-            print(P .. Tr("no encuentro a otro personaje llamado \"") .. who .. "\".")
         end
     elseif low == Cmd("help") then
         print(P .. Tr("comandos:"))
-        print("  |cffffff00/alijo|r - " .. Tr("abrir/cerrar la ventana"))
-        print("  |cffffff00/alijo " .. Tr("<texto>") .. "|r - " .. Tr("abrir buscando ese texto"))
-        print("  |cffffff00/alijo " .. Cmd("tooltip") .. "|r - " .. Tr("activar/desactivar el recuento en el tooltip de los objetos"))
-        print("  |cffffff00/alijo " .. Cmd("minimap") .. "|r - " .. Tr("mostrar/ocultar el botón del minimapa"))
-        print("  |cffffff00/alijo " .. Cmd("forget") .. " " .. Tr("<personaje>") .. "|r - " .. Tr("borrar el inventario guardado de otro personaje"))
+        Help(nil, Tr("abrir/cerrar la ventana"))
+        Help(Tr("<texto>"), Tr("abrir buscando ese texto"))
+        Help(Cmd("tooltip"), Tr("activar/desactivar el recuento en el tooltip de los objetos"))
+        Help(Cmd("minimap"), Tr("mostrar/ocultar el botón del minimapa"))
+        Help(Cmd("forget") .. " " .. Tr("<personaje>"), Tr("borrar el inventario guardado de otro personaje"))
     elseif msg ~= "" then
         if ns.OpenSearch then ns.OpenSearch(msg) end
     else

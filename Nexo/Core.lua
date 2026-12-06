@@ -10,6 +10,11 @@
 --   Nexo.CharKey() / Char() / CharList()     registro de personajes de la cuenta
 --   Nexo.InitChar / EachChar / FindChar      trabajo con la tabla de personajes de cada addon
 --   Nexo.PERIODS / PERIOD_DAYS               periodos de los resúmenes
+--   Nexo.PeriodDays / PeriodStart / LastDays días y hora de inicio de un periodo; los últimos n días uno a uno
+--   Nexo.Cap(lista, max) / Tail(lista, n)    recortar una lista por el final / quedarse con los últimos n
+--   Nexo.Trim(s) / Arg(msg, subcomando)      comandos de barra: quitar espacios y sacar lo que sigue a un subcomando
+--   Nexo.PrintMinimap / PrintResetAsk / PrintToggle / PrintHelpLine / ForgetChar
+--                                            las frases que repiten los comandos de cada addon (minimapa, reset, avisos, ayuda, olvidar)
 --   Nexo.OnTick(fn)                          fn(dt, ahora) cada 5 s de juego
 --   Nexo.OnPlayed(fn)                        fn(total, enEsteNivel) con el /played real
 --   Nexo.Kit(tema)                           piezas de interfaz (ver UI.lua)
@@ -29,7 +34,7 @@ local ADDON = ...
 
 Nexo = Nexo or {}
 local N = Nexo
-N.version = 11
+N.version = 12
 
 local floor = math.floor
 local DAY = 86400
@@ -125,7 +130,11 @@ N.Dict({
     ["Misiones"] = "Quests",
     ["Otros"] = "Other",
     ["personaje"] = "character", ["personajes"] = "characters",
+    ["objeto"] = "item", ["objetos"] = "items",
     ["<texto>"] = "<text>", ["<personaje>"] = "<character>",
+    ["abrir/cerrar la ventana"] = "open/close the window",
+    ["borrar el registro de este personaje"] = "delete this character's log",
+    [". Escribe "] = ". Type ", [" para hacerlo."] = " to do it.",   -- N.PrintResetAsk
 })
 local Tr = N.T
 
@@ -196,6 +205,15 @@ end
 
 -- "1 objeto" / "3 objetos": uno y varios se pasan en español y sin Tr, que ya los traduce Plural
 function N.Plural(n, one, many) return n .. " " .. (n == 1 and Tr(one) or Tr(many)) end
+
+-- s sin los espacios del principio y del final (nil = "")
+function N.Trim(s) return ((s or ""):gsub("^%s+", ""):gsub("%s+$", "")) end
+
+-- Lo que sigue al subcomando cmd (en minúsculas) en msg: Arg("Olvidar  Pola", "olvidar") -> "Pola".
+-- nil si msg no empieza por cmd o no hay nada detrás. msg ya sin espacios sobrantes; conserva sus mayúsculas.
+function N.Arg(msg, cmd)
+    if msg:sub(1, #cmd):lower() == cmd then return msg:match("^%s+(%S.*)$", #cmd + 1) end
+end
 
 -- Añade una línea con la hora al principio de log (lista guardada) y deja como mucho max
 function N.Trace(log, msg, max)
@@ -481,6 +499,42 @@ end
 
 -- Días que abarca cada periodo de los resúmenes ("all" no tiene límite); sus textos, en N.PERIODS (arriba)
 N.PERIOD_DAYS = { today = 1, week = 7, month = 30 }
+
+-- Claves de día ("2026-11-03") que abarca un periodo: { [clave] = true }; nil con "all" (sin límite)
+function N.PeriodDays(period)
+    if period == "all" then return nil end
+    local set = {}
+    for n = 0, N.PERIOD_DAYS[period] - 1 do set[N.DayKey(time() - n * DAY)] = true end
+    return set
+end
+
+-- Hora desde la que cuenta un periodo (la medianoche de su primer día); 0 con "all"
+function N.PeriodStart(period)
+    return period == "all" and 0 or N.MidnightDaysAgo(N.PERIOD_DAYS[period] - 1)
+end
+
+-- Los últimos n días, del más antiguo a hoy: la lista de lo que devuelve make(hora, claveDeDía) para cada uno
+function N.LastDays(n, make)
+    local list = {}
+    for i = n - 1, 0, -1 do
+        local t = time() - i * DAY
+        list[#list + 1] = make(t, N.DayKey(t))
+    end
+    return list
+end
+
+-- Deja list en max elementos como mucho (los primeros) y la devuelve
+function N.Cap(list, max)
+    for i = #list, max + 1, -1 do list[i] = nil end
+    return list
+end
+
+-- Los últimos n elementos de list, en una lista nueva (para recortar lo guardado sin que crezca sin fin)
+function N.Tail(list, n)
+    local keep = {}
+    for i = math.max(1, #list - n + 1), #list do keep[#keep + 1] = list[i] end
+    return keep
+end
 
 ---------------------------------------------------------------------------
 -- Reloj de juego y /played
@@ -889,47 +943,86 @@ end)
 N.Reg(ev, "ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_LOGOUT", "PLAYER_LEVEL_UP", "TIME_PLAYED_MSG")
 
 ---------------------------------------------------------------------------
+-- Frases comunes de los comandos de barra de los addons
+-- P = el prefijo con el nombre del addon ("|cff5cdb9eAlijo:|r "). Los textos que se pasan ya van traducidos.
+---------------------------------------------------------------------------
+-- Alterna el botón del minimapa (el de Nexo, compartido) y dice cómo queda
+function N.PrintMinimap(P)
+    print(P .. Tr("botón del minimapa (compartido, Nexo) ") .. (N.ToggleMinimap() and Tr("oculto") or Tr("visible")) .. ".")
+end
+
+-- "esto borrará <what>. Escribe /addon reset confirmar para hacerlo.": what es lo que se borrará (ya traducido),
+-- slash el comando del addon y confirm el subcomando que confirma
+function N.PrintResetAsk(P, what, slash, confirm)
+    print(P .. what .. Tr(". Escribe ") .. "|cffffff00" .. slash .. " " .. confirm .. "|r" .. Tr(" para hacerlo."))
+end
+
+-- "<text>activado." / "<text>desactivado." (text acaba en espacio, ya traducido)
+function N.PrintToggle(P, text, on)
+    print(P .. text .. (on and Tr("activado") or Tr("desactivado")) .. ".")
+end
+
+-- Una línea de la ayuda de un addon: "  /alijo olvidar <personaje> - borrar...". cmd es lo que va detrás del
+-- comando de barra (nil = nada); cmd y text ya van traducidos.
+function N.PrintHelpLine(slash, cmd, text)
+    print("  |cffffff00" .. slash .. (cmd and (" " .. cmd) or "") .. "|r - " .. text)
+end
+
+-- Quita de chars (el db.chars de un addon) el personaje que se llama who (nombre suelto o "Nombre - Reino"), sin
+-- contar except (el actual). Devuelve su clave; si no lo encuentra, lo dice y devuelve nil.
+function N.ForgetChar(chars, who, except, P)
+    local key = N.FindChar(chars, who, except)
+    if key then
+        chars[key] = nil
+        return key
+    end
+    print(P .. Tr("no encuentro a otro personaje llamado \"") .. who .. "\".")
+end
+
+---------------------------------------------------------------------------
 -- Comandos
 ---------------------------------------------------------------------------
 SLASH_NEXO1 = "/nexo"
 SlashCmdList.NEXO = function(msg)
-    msg = (msg or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
+    msg = N.Trim(msg):lower()
     local P = "|cffd9d9e6Nexo:|r "
     -- Los nombres de los subcomandos dependen del idioma (N.Cmd): /nexo ajustes en español, /nexo settings en inglés
-    if msg == N.Cmd("nexo", "minimap") then
+    local Cmd = function(k) return N.Cmd("nexo", k) end
+    local Help = function(cmd, text) N.PrintHelpLine("/nexo", cmd, text) end
+    if msg == Cmd("minimap") then
         local hidden = N.ToggleMinimap()
         print(P .. Tr("botón del minimapa") .. " " .. (hidden and Tr("oculto") or Tr("visible")) .. ".")
-    elseif msg == N.Cmd("nexo", "data") or msg == N.Cmd("nexo", "export") or msg == N.Cmd("nexo", "import") then
-        N.ToggleData(msg == N.Cmd("nexo", "import") and "import" or "export")
-    elseif msg == N.Cmd("nexo", "settings") then
+    elseif msg == Cmd("data") or msg == Cmd("export") or msg == Cmd("import") then
+        N.ToggleData(msg == Cmd("import") and "import" or "export")
+    elseif msg == Cmd("settings") then
         N.ToggleSettings()
-    elseif msg == N.Cmd("nexo", "errors") then
+    elseif msg == Cmd("errors") then
         local list = db and db.errors or errPending
         print(P .. Tr("errores guardados:") .. " " .. #list)
         if #list == 0 then print("  " .. Tr("ningún error guardado.")) end
         for i = 1, math.min(5, #list) do
             print("  |cffff8080" .. (list[i]:match("^[^\n]*") or "") .. "|r")
         end
-    elseif msg == N.Cmd("nexo", "errors") .. " " .. N.Cmd("nexo", "clear") then
+    elseif msg == Cmd("errors") .. " " .. Cmd("clear") then
         if db then db.errors = {} end
         errPending = {}
         print(P .. Tr("errores borrados."))
-    elseif msg == N.Cmd("nexo", "help") then
+    elseif msg == Cmd("help") then
         print(P .. Tr("comandos:"))
-        print("  |cffffff00/nexo|r - " .. Tr("lista de addons conectados"))
-        print("  |cffffff00/nexo " .. N.Cmd("nexo", "settings") .. "|r - " .. Tr("abrir/cerrar la ventana de ajustes (idioma y opciones)"))
-        print("  |cffffff00/nexo " .. N.Cmd("nexo", "data") .. "|r - " .. Tr("abrir/cerrar la ventana de exportar e importar datos"))
-        print("  |cffffff00/nexo " .. N.Cmd("nexo", "export") .. "|r - " .. Tr("abrirla para sacar los datos como texto (cambiar de ordenador)"))
-        print("  |cffffff00/nexo " .. N.Cmd("nexo", "import") .. "|r - " .. Tr("abrirla para pegar el texto exportado en otro ordenador"))
-        print("  |cffffff00/nexo " .. N.Cmd("nexo", "minimap") .. "|r - " .. Tr("mostrar/ocultar el botón del minimapa"))
-        print("  |cffffff00/nexo " .. N.Cmd("nexo", "errors") .. "|r - " .. Tr("ver los últimos errores de Nexo"))
-        print("  |cffffff00/nexo " .. N.Cmd("nexo", "errors") .. " " .. N.Cmd("nexo", "clear") .. "|r - " .. Tr("borrar el registro de errores"))
-        print("  |cffffff00/nexo " .. N.Cmd("nexo", "help") .. "|r - " .. Tr("esta lista"))
+        Help(nil, Tr("lista de addons conectados"))
+        Help(Cmd("settings"), Tr("abrir/cerrar la ventana de ajustes (idioma y opciones)"))
+        Help(Cmd("data"), Tr("abrir/cerrar la ventana de exportar e importar datos"))
+        Help(Cmd("export"), Tr("abrirla para sacar los datos como texto (cambiar de ordenador)"))
+        Help(Cmd("import"), Tr("abrirla para pegar el texto exportado en otro ordenador"))
+        Help(Cmd("minimap"), Tr("mostrar/ocultar el botón del minimapa"))
+        Help(Cmd("errors"), Tr("ver los últimos errores de Nexo"))
+        Help(Cmd("errors") .. " " .. Cmd("clear"), Tr("borrar el registro de errores"))
+        Help(Cmd("help"), Tr("esta lista"))
     else
         print(P .. Tr("addons conectados:"))
         for _, def in ipairs(N.addons or {}) do
             print("  " .. def.name .. (def.slash and ("  |cffffff00" .. def.slash .. "|r") or ""))
         end
-        print("  |cffffff00/nexo " .. N.Cmd("nexo", "help") .. "|r - " .. Tr("comandos de Nexo"))
+        Help(Cmd("help"), Tr("comandos de Nexo"))
     end
 end

@@ -41,7 +41,6 @@ local K = N.Kit({
     closeBg = { 0.10, 0.07, 0.15 }, closeBorder = { 0.36, 0.27, 0.52 }, closeX = { 0.88, 0.80, 0.98 },
 })
 local Panel, Text, Tex, Button, SectionTitle = K.Panel, K.Text, K.Tex, K.Button, K.SectionTitle
-local ClassHex, ShortName = N.ClassHex, N.ShortName
 
 -- 45.3 -> "45,3 %" (con el juego en inglés, "45.3 %")
 local function Pct(v)
@@ -227,8 +226,7 @@ for i, src in ipairs(SOURCES) do
     r.amount = Text(r, 10)
     r.amount:SetPoint("RIGHT", -4, 0)
     r.amount:SetJustifyH("RIGHT")
-    r:SetScript("OnEnter", function(self)
-        self.hl:Show()
+    N.HoverRow(r, function(self)
         local d = self.data
         if not d then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -243,7 +241,6 @@ for i, src in ipairs(SOURCES) do
         end
         GameTooltip:Show()
     end)
-    r:SetScript("OnLeave", function(self) self.hl:Hide() GameTooltip:Hide() end)
     srcRows[i] = r
 end
 local srcEmpty = Text(srcPanel, 11)
@@ -285,16 +282,7 @@ local lvRows = {}
 local UpdateLevels
 
 for i = 1, LEVEL_ROWS do
-    local r = CreateFrame("Frame", nil, lv)
-    r:SetHeight(ROW_H)
-    r:SetPoint("TOPLEFT", 6, -46 - (i - 1) * ROW_H)
-    r:SetPoint("RIGHT", scroll, "RIGHT", 0, 0)
-    r:EnableMouse(true)
-    r.bg = Tex(r, "BACKGROUND", 1, 1, 1, (i % 2 == 0) and 0.03 or 0)
-    r.bg:SetAllPoints()
-    r.hl = Tex(r, "BACKGROUND", ACC[1], ACC[2], ACC[3], 0.08, 1)
-    r.hl:SetAllPoints()
-    r.hl:Hide()
+    local r = K.Row(lv, scroll, i, ROW_H, 46)
     r.level = Text(r, 11)
     r.level:SetPoint("LEFT", COLS[1][2], 0)
     r.level:SetWidth(COLS[1][3])
@@ -311,11 +299,9 @@ for i = 1, LEVEL_ROWS do
     r.done:SetPoint("RIGHT", -4, 0)
     r.done:SetJustifyH("RIGHT")
     r.done:SetTextColor(0.6, 0.6, 0.6)
-    r:SetScript("OnEnter", function(self)
-        self.hl:Show()
+    N.HoverRow(r, function(self)
         if self.data then LevelTooltip(self, self.data, "ANCHOR_LEFT") end
     end)
-    r:SetScript("OnLeave", function(self) self.hl:Hide() GameTooltip:Hide() end)
     lvRows[i] = r
 end
 
@@ -356,7 +342,7 @@ function ns.Refresh()
     local atMax = mx <= 0
     local rec = c.levels[lvl]
 
-    charBtn.text:SetText("|c" .. ClassHex(c.class) .. ShortName(key) .. Tr("|r  |cff888888nivel ") .. (lvl > 0 and lvl or "?") .. "|r")
+    charBtn:SetChar(key, c)
 
     -- Barra de progreso
     progFrom:SetText(Tr("Nivel ") .. (lvl > 0 and lvl or "?"))
@@ -543,18 +529,13 @@ local function ShowSummaryTooltip(owner, anchor)
     GameTooltip:Show()
 end
 
--- El botón del minimapa es el de Nexo, compartido por todos los addons
+-- El botón del minimapa y la entrada del menú de complementos son los de Nexo, compartidos por todos los addons
 N.Register({
     id = "Senda", name = Tr("Senda"), icon = "Interface\\Icons\\INV_Misc_Map_01", color = ACC, slash = "/senda",
     toggle = function() ns.Toggle() end,
     tooltip = ShowSummaryTooltip,
     data = "SendaDB",
 })
-
--- Menú de complementos (AddonCompartment)
-function Senda_OnCompartmentClick() ns.Toggle() end
-function Senda_OnCompartmentEnter(_, button) ShowSummaryTooltip(button or UIParent, "ANCHOR_LEFT") end
-function Senda_OnCompartmentLeave() GameTooltip:Hide() end
 
 ---------------------------------------------------------------------------
 -- Inicio

@@ -37,6 +37,14 @@ se tradujo a Logbook; Alijo, Lonja, Oficio, Senda, Tesorero y Vuelo se quedaron 
 - **Plurales** (`Nexo.Plural(n, uno, varios)`): traduce por dentro los dos textos, así que se
   le pasan en español y sin `Tr`, y las dos formas van al `Dict` (`["objeto"] = "item"`,
   `["objetos"] = "items"`). Si falta una, el plural sale en español sin avisar.
+- **Textos que usan varios addons**: su entrada va una sola vez en el `Dict` de Nexo
+  (`Nexo/Core.lua`, bloque «Textos que usan varios addons»), no repetida en cada addon
+  (`["abrir/cerrar la ventana"]`, `["objeto"]`, `["Nivel"]`...). Las frases hechas de los
+  comandos (`Nexo.PrintMinimap`, `PrintResetAsk`, `PrintToggle`, `ForgetChar`) llevan dentro sus
+  propios textos fijos, ya con su entrada en Nexo; los textos que **tú** les pasas
+  (`PrintResetAsk(P, Tr("esto borrará ") .. charKey, ...)`, `PrintHelpLine(slash, cmd,
+  Tr("..."))`, `PrintToggle(P, Tr("..."), on)`) van ya traducidos con `Tr`, y esa traducción
+  va en el `Dict` del addon.
 
 ## N.lang no siempre es de fiar nada más cargarse el archivo
 

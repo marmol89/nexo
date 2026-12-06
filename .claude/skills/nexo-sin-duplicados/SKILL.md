@@ -34,14 +34,16 @@ un arreglo vale para todos.
 | Colores de clase y de calidad | `Nexo.ClassHex`, `ClassRGB`, `QualityRGB` |
 | Id de un enlace de objeto, `GetItemInfo` del cliente, claves ordenadas, nombre sin reino | `Nexo.ItemID`, `GetItemInfo`, `Keys`, `ShortName` |
 | Personaje actual y registro de la cuenta | `Nexo.CharKey`, `Char`, `CharList` |
-| Tabla de personajes del propio addon (`db.chars`) | `Nexo.InitChar(chars, nuevo)`, `EachChar(chars, filtro, fn)`, `FindChar(chars, nombre, menosEste)` |
-| Periodos de un resumen | `Nexo.PERIODS`, `Nexo.PERIOD_DAYS` |
+| Tabla de personajes del propio addon (`db.chars`) | `Nexo.InitChar(chars, nuevo)`, `EachChar(chars, filtro, fn)`, `FindChar(chars, nombre, menosEste)`, `ForgetChar(chars, nombre, actual, P)` |
+| Periodos de un resumen | `Nexo.PERIODS`, `PERIOD_DAYS`, `PeriodDays(periodo)` (días que cuentan), `PeriodStart(periodo)` (hora de inicio), `LastDays(n, crear)` (los últimos n días, uno a uno) |
+| Recortar una lista (de lo guardado o de un resultado) | `Nexo.Tail(lista, n)` (se queda con los últimos n), `Nexo.Cap(lista, max)` (como mucho max) |
+| Comandos de barra del addon | `Nexo.Trim(msg)`, `Arg(msg, subcomando)`; frases hechas: `PrintMinimap(P)`, `PrintResetAsk(P, qué, "/addon", Cmd("resetConfirm"))`, `PrintToggle(P, texto, activo)`, `PrintHelpLine("/addon", subcomando, texto)` |
 | Registrar eventos sin fallar si no existen | `Nexo.Reg(marco, ...)` |
 | Juntar muchos avisos seguidos en una llamada | `Nexo.Debounce(clave, espera, fn, ...)` |
 | Reloj de juego y `/played` | `Nexo.OnTick(fn)`, `OnPlayed(fn)`, `RequestPlayed()` |
 | Líneas en el tooltip de los objetos | `Nexo.OnItemTooltip(fn)` — `fn(tip, id)` devuelve `true` si añadió algo |
 | Tooltip de un objeto, enlazarlo en el chat | `Nexo.ItemTooltip(marco, id)`, `Nexo.LinkItem(id)` |
-| Botón del minimapa | `Nexo.Register(def)` |
+| Botón del minimapa y menú de complementos | `Nexo.Register(def)`; crea también `<id>_OnCompartmentClick/Enter/Leave` (el `.toc` las nombra): no las escribas en el addon |
 | Marco que se arrastra y recuerda dónde se dejó | `Nexo.Movable(marco, ajustes)` → `marco:RestorePos()` |
 | Que los datos del addon se puedan exportar e importar | `data = "MiAddonDB"` en `Nexo.Register`; el resto lo hace Nexo (`/nexo datos`) |
 | Tabla a texto y vuelta | `Nexo.Serialize(t)`, `Nexo.Deserialize(s)` |
@@ -66,14 +68,17 @@ un arreglo vale para todos.
   el color apagado y `Nexo.Ago` el texto para «nunca»; por eso sirven a todos.
 - **Solo tiene sentido en un addon** (clasificar un movimiento de oro, escanear la subasta)
   → se queda en ese addon.
-- **Un addon necesita datos de otro** → no copies su lógica: usa la tabla global que el otro
-  publica (`Lonja.Price`, `Alijo.Have`) comprobando que existe, porque puede no estar instalado.
+- **Un addon necesita datos de otro** → no copies su lógica ni leas su variable guardada
+  (`AlijoDB`): usa la tabla global que el otro publica (`Lonja.Price`; `Alijo.Ready`, `Have`,
+  `Totals`, `Each`) comprobando que existe, porque puede no estar instalado.
   Si el dato que necesitas no está publicado, añádelo a esa tabla en el addon que lo guarda.
 
 No es duplicación que cada addon tenga sus propias `Refresh`, `Toggle`, `OnInit`, `InitDB`
 u `OnDataChanged`: es la misma forma con contenido distinto. Tampoco lo son las tablas de
-colores del tema, las constantes de tamaño de cada ventana ni el arranque de eventos de cada
-`Core.lua`; el detector los señala y están en la base por eso.
+colores del tema, las constantes de tamaño de cada ventana, la cabecera de cada `UI.lua`
+(`local Tr`, `ADDON`, `Nexo.Antiguo`, el tamaño), el arranque de eventos de cada `Core.lua` ni la
+forma de cada comando de barra (`elseif msg == Cmd("minimap") ... elseif msg == Cmd("help")`
+con sus líneas `Help(...)`); el detector los señala y están en la base por eso.
 
 ## Cómo mover algo a Nexo
 
