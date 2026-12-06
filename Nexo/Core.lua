@@ -22,17 +22,22 @@
 --   Nexo.Serialize(t) / Deserialize(s)       tabla <-> texto compacto
 --   Nexo.Antiguo(addon)                      ¿sigue cargado el addon con el nombre de antes de Nexo_<nombre>?
 --   Nexo.CacheItem(caché, id, enlace, calidad, icono)   nombre/calidad/icono de un objeto, completados con GetItemInfo
+--   Nexo.GetItemInfo(id o enlace)            GetItemInfo del cliente (la global o la de C_Item); nil si no hay ninguna
+--   Nexo.Plural(n, uno, varios)              "1 objeto" / "3 objetos": traduce los dos textos (pásalos en español, sin Tr)
 --   Nexo.SafeCall(fn, ...) / Secret(v)       llama a una función del juego sin fallar si devuelve un valor protegido
 local ADDON = ...
 
 Nexo = Nexo or {}
 local N = Nexo
-N.version = 10
+N.version = 11
 
 local floor = math.floor
 local DAY = 86400
 local TICK = 5
 N.DAY = DAY
+
+-- GetItemInfo del cliente: la función global o, si no existe, la de C_Item (nil si no hay ninguna)
+N.GetItemInfo = GetItemInfo or (C_Item and C_Item.GetItemInfo)
 
 N.Dict({
     ["no encuentro a otro personaje llamado \""] = "I cannot find another character named \"",
@@ -57,7 +62,6 @@ N.Dict({
     ["últimos 7 días"] = "last 7 days",
     ["últimos 30 días"] = "last 30 days",
     ["Nada todavía"] = "Nothing yet",
-    ["  ·  |cffffb347recetas sin registrar: "] = "  ·  |cffffb347recipes not recorded: ",
     ["  ... y "] = "  ... and ",
     [" más."] = " more.",
     ["nivel "] = "level ",
@@ -115,10 +119,30 @@ N.Dict({
     ["Tooltip"] = "Tooltip",
     ["Sonidos"] = "Sounds",
     ["Ventanas"] = "Windows",
+    -- Textos que usan varios addons
+    ["Nivel"] = "Level",
+    ["Objeto"] = "Item",
+    ["Misiones"] = "Quests",
+    ["Otros"] = "Other",
+    ["personaje"] = "character", ["personajes"] = "characters",
+    ["<texto>"] = "<text>", ["<personaje>"] = "<character>",
 })
 local Tr = N.T
 
-N.DAY_NAMES = { Tr("Domingo"), Tr("Lunes"), Tr("Martes"), Tr("Miércoles"), Tr("Jueves"), Tr("Viernes"), Tr("Sábado") }
+-- Nombres de los días y de los periodos de los resúmenes. Los addons guardan referencias a estas
+-- tablas (N.DAY_NAMES, N.PERIODS), así que se rellenan en el sitio, no se sustituyen. Al cargar este
+-- archivo N.lang todavía es el del cliente (NexoDB aún no se ha leído): InitDB() vuelve a llamar a
+-- Localize() cuando ya se sabe el idioma elegido.
+local DAYS_ES = { "Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado" }
+local PERIODS_ES = { today = "Hoy", week = "7 días", month = "30 días", all = "Siempre" }
+N.DAY_NAMES = {}
+N.PERIODS = { { "today" }, { "week" }, { "month" }, { "all" } }   -- { clave, texto }
+
+local function Localize()
+    for i, name in ipairs(DAYS_ES) do N.DAY_NAMES[i] = Tr(name) end
+    for _, p in ipairs(N.PERIODS) do p[2] = Tr(PERIODS_ES[p[1]]) end
+end
+Localize()
 
 ---------------------------------------------------------------------------
 -- Formato y fechas
@@ -134,11 +158,12 @@ function N.Dur(s)
     return m .. " min"
 end
 
--- 12345 -> "12.345"
+-- 12345 -> "12.345" (con el juego en inglés, "12,345")
 function N.Num(n)
+    local sep = N.lang == "es" and "." or ","
     local s, k = tostring(floor((n or 0) + 0.5)), nil
     repeat
-        s, k = s:gsub("^(-?%d+)(%d%d%d)", "%1.%2")
+        s, k = s:gsub("^(-?%d+)(%d%d%d)", "%1" .. sep .. "%2")
     until k == 0
     return s
 end
@@ -169,6 +194,7 @@ function N.WhenLabel(t, year)
     return date(year and "%d/%m/%y %H:%M" or "%d/%m %H:%M", t)
 end
 
+-- "1 objeto" / "3 objetos": uno y varios se pasan en español y sin Tr, que ya los traduce Plural
 function N.Plural(n, one, many) return n .. " " .. (n == 1 and Tr(one) or Tr(many)) end
 
 -- Añade una línea con la hora al principio de log (lista guardada) y deja como mucho max
@@ -178,7 +204,6 @@ function N.Trace(log, msg, max)
 end
 
 -- Dinero en cobre -> monedas con su icono. full = todas las monedas; si no, versión compacta
-local BLN = BreakUpLargeNumbers or tostring
 local function Coin(tex, size) return ("|TInterface\\MoneyFrame\\UI-%sIcon:%d:%d:2:0|t"):format(tex, size, size) end
 
 function N.Money(c, size, full)
@@ -186,7 +211,7 @@ function N.Money(c, size, full)
     c = floor(math.abs(c or 0) + 0.5)
     local g, s, cu = floor(c / 10000), floor(c / 100) % 100, c % 100
     local out = {}
-    if g > 0 then out[#out + 1] = BLN(g) .. Coin("Gold", size) end
+    if g > 0 then out[#out + 1] = N.Num(g) .. Coin("Gold", size) end
     if s > 0 and (full or g < 1000) then out[#out + 1] = s .. Coin("Silver", size) end
     if (cu > 0 and (full or g == 0)) or #out == 0 then out[#out + 1] = cu .. Coin("Copper", size) end
     return table.concat(out, " ")
@@ -228,7 +253,12 @@ function N.CacheItem(cache, id, link, quality, icon)
     local name = link and link:match("%[(.-)%]")
     if name and name ~= "" then it.n = name end
     if not it.n or not quality or quality < 0 or not icon then
-        local gname, _, gquality, _, _, _, _, _, _, gicon = GetItemInfo and GetItemInfo(link or id)
+        -- (con "x and f()" se perdían todos los valores de f menos el primero: ni calidad ni icono)
+        local gname, gquality, gicon
+        if N.GetItemInfo then
+            local _
+            gname, _, gquality, _, _, _, _, _, _, gicon = N.GetItemInfo(link or id)
+        end
         if not it.n and gname then it.n = gname end
         if not quality or quality < 0 then quality = gquality end
         if not icon then icon = gicon end
@@ -348,7 +378,8 @@ local function UpdateChar()
     local c = db.chars[key] or {}
     db.chars[key] = c
     local _, class = UnitClass("player")
-    c.name, c.realm, c.class = N.FullName(), GetRealmName(), class
+    c.name, c.class = N.FullName(), class
+    c.realm = key:match(" %- (.*)$") or ""   -- el de la clave: GetRealmName() devuelve "" a menudo en este cliente
     local lvl = UnitLevel("player")
     if lvl and lvl > 0 then c.level = lvl end
     c.lastSeen = time()
@@ -405,6 +436,7 @@ local function InitDB()
     errPending = {}
     N.db = db
     N.RefreshLang()  -- NexoDB ya es de fiar aquí; antes (al cargar Locale.lua) puede no estarlo
+    Localize()       -- y los textos que se rellenaron al cargar este archivo pasan al idioma elegido
     UpdateChar()
 end
 
@@ -423,7 +455,10 @@ function N.InitChar(chars, new)
     local c = chars[key] or new or {}
     chars[key] = c
     local _, class = UnitClass("player")
-    c.class, c.name, c.level = class, N.FullName(), UnitLevel("player")
+    local lvl = UnitLevel("player")
+    c.name = N.FullName()
+    if class then c.class = class end             -- si el juego aún no da el dato, se conserva el guardado
+    if lvl and lvl > 0 then c.level = lvl end
     return c, key
 end
 
@@ -444,8 +479,7 @@ function N.FindChar(chars, who, except)
     end
 end
 
--- Periodos de los resúmenes: { clave, texto } y los días que abarca cada uno ("all" no tiene límite)
-N.PERIODS = { { "today", Tr("Hoy") }, { "week", Tr("7 días") }, { "month", Tr("30 días") }, { "all", Tr("Siempre") } }
+-- Días que abarca cada periodo de los resúmenes ("all" no tiene límite); sus textos, en N.PERIODS (arriba)
 N.PERIOD_DAYS = { today = 1, week = 7, month = 30 }
 
 ---------------------------------------------------------------------------
@@ -487,15 +521,16 @@ function N.Reg(frame, ...)
     return all
 end
 
--- Muchos avisos seguidos con la misma clave = una sola llamada a fn(...) pasada la espera
+-- Muchos avisos seguidos con la misma clave = una sola llamada a fn(...) pasada la espera,
+-- con los argumentos del primer aviso
 local waiting = {}
 function N.Debounce(key, delay, fn, ...)
     if waiting[key] then return end
     waiting[key] = true
-    local a, b = ...
+    local args, n = { ... }, select("#", ...)
     C_Timer.After(delay, function()
         waiting[key] = nil
-        local ok, err = pcall(fn, a, b)
+        local ok, err = pcall(fn, unpack(args, 1, n))
         if not ok then geterrorhandler()(err) end
     end)
 end

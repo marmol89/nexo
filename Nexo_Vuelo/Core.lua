@@ -28,6 +28,7 @@ Nexo.Dict({
     ["Rutas medidas"] = "Routes measured",
     ["Volando a"] = "Flying to",
     ["|cffffff00Clic|r para mostrar el contador y colocarlo"] = "|cffffff00Click|r to show the counter and place it",
+    ["Llegando"] = "Arriving",
 })
 -- Vuelo: cuánto tarda cada vuelo de los maestros de vuelo
 --

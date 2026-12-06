@@ -37,12 +37,14 @@ Nexo.Dict({
     ["Banco de "] = "Bank of ",
     ["este personaje"] = "this character",
     ["sin registrar"] = "not recorded",
+    ["Banda"] = "Warband",
+    ["Cantidad"] = "Quantity",
 })
 -- Alijo: inventario de toda la cuenta
 local ADDON, ns = ...
 if Nexo.Antiguo(ADDON) then return end
 
-local GetItemInfo = GetItemInfo or (C_Item and C_Item.GetItemInfo)
+local GetItemInfo = Nexo.GetItemInfo
 local IsAddOnLoaded = (C_AddOns and C_AddOns.IsAddOnLoaded) or IsAddOnLoaded
 
 ns.WARBAND_KEY = "@banda"
@@ -353,12 +355,12 @@ SlashCmdList.ALIJO = function(msg)
             print(P .. Tr("no encuentro a otro personaje llamado \"") .. who .. "\".")
         end
     elseif low == Cmd("help") then
-        print(P .. "comandos:")
+        print(P .. Tr("comandos:"))
         print("  |cffffff00/alijo|r - " .. Tr("abrir/cerrar la ventana"))
-        print("  |cffffff00/alijo <texto>|r - " .. Tr("abrir buscando ese texto"))
+        print("  |cffffff00/alijo " .. Tr("<texto>") .. "|r - " .. Tr("abrir buscando ese texto"))
         print("  |cffffff00/alijo " .. Cmd("tooltip") .. "|r - " .. Tr("activar/desactivar el recuento en el tooltip de los objetos"))
         print("  |cffffff00/alijo " .. Cmd("minimap") .. "|r - " .. Tr("mostrar/ocultar el botón del minimapa"))
-        print("  |cffffff00/alijo " .. Cmd("forget") .. " <personaje>|r - " .. Tr("borrar el inventario guardado de otro personaje"))
+        print("  |cffffff00/alijo " .. Cmd("forget") .. " " .. Tr("<personaje>") .. "|r - " .. Tr("borrar el inventario guardado de otro personaje"))
     elseif msg ~= "" then
         if ns.OpenSearch then ns.OpenSearch(msg) end
     else

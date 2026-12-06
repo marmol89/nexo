@@ -1,7 +1,6 @@
 local Tr = Nexo.T
 Nexo.Dict({
     -- Cabeceras de las columnas y títulos
-    ["Objeto"] = "Item",
     ["Precio"] = "Price",
     ["Vs. hab."] = "vs usual",
     ["Cambio"] = "Change",
@@ -1044,7 +1043,7 @@ local function AddToTooltip(tip, id)
     if not ns.realm or not ns.TooltipEnabled() then return end
     local p, t = ns.Price(id)
     if not p then return end
-    tip:AddDoubleLine(ACC_HEX .. "Lonja|r", Money(p, 12, true) .. " " .. GREY .. "(" .. Ago(t) .. ")|r", 1, 1, 1, 1, 1, 1)
+    tip:AddDoubleLine(ACC_HEX .. Tr("Lonja") .. "|r", Money(p, 12, true) .. " " .. GREY .. "(" .. Ago(t) .. ")|r", 1, 1, 1, 1, 1, 1)
     local s = ns.Stats(id)
     if s and s.usual then
         tip:AddDoubleLine(GREY .. Tr("Precio habitual") .. "|r", Money(s.usual, 12, true) .. "  " .. Pct(s.dev), 1, 1, 1, 1, 1, 1)
@@ -1061,7 +1060,7 @@ end
 ---------------------------------------------------------------------------
 local function ShowSummaryTooltip(owner, anchor)
     GameTooltip:SetOwner(owner, anchor or "ANCHOR_LEFT")
-    GameTooltip:AddLine("Lonja", ACC[1], ACC[2], ACC[3])
+    GameTooltip:AddLine(Tr("Lonja"), ACC[1], ACC[2], ACC[3])
     if ns.realm then
         GameTooltip:AddDoubleLine(Tr("Objetos con precio"), N.Num(ns.Count()), 0.8, 0.8, 0.8, 1, 1, 1)
         GameTooltip:AddDoubleLine(Tr("Último escaneo"), Ago(ns.realm.lastScan), 0.8, 0.8, 0.8, 1, 1, 1)

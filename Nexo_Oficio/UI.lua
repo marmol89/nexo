@@ -20,8 +20,8 @@ local ICON = "Interface\\Icons\\Trade_BlackSmithing"
 
 -- Dificultad de una receta: 4 naranja, 3 amarillo, 2 verde, 1 gris
 local DIFF = {
-    [4] = "|cffff8040naranja|r", [3] = "|cffffff00amarillo|r",
-    [2] = "|cff40bf40verde|r", [1] = "|cff808080gris|r",
+    [4] = "|cffff8040" .. Tr("naranja") .. "|r", [3] = "|cffffff00" .. Tr("amarillo") .. "|r",
+    [2] = "|cff40bf40" .. Tr("verde") .. "|r", [1] = "|cff808080" .. Tr("gris") .. "|r",
 }
 -- Profesiones sin ventana de recetas: no hay nada que registrar en ellas
 local NO_RECIPES = {
@@ -169,7 +169,7 @@ local sorter = K.Sorter(listPanel, state, function()
     ResetScroll()
     ns.Refresh()
 end, { 0.72, 0.62, 0.45 })
-sorter:Add("name", "Receta", 36, 190, "LEFT", true)
+sorter:Add("name", Tr("Receta"), 36, 190, "LEFT", true)
 sorter:Add("prof", Tr("Profesión"), 236, 100, "LEFT", true)
 local whoHeader = Text(listPanel, 11, "GameFontNormal")
 whoHeader:SetPoint("TOPLEFT", 340, -7)
@@ -184,7 +184,7 @@ local detail = Panel(main)
 detail:SetPoint("TOPLEFT", listPanel, "TOPRIGHT", 10, 0)
 detail:SetPoint("TOPRIGHT", main, "TOPRIGHT", -PAD, TOP_Y)
 detail:SetHeight(contentH)
-local dTitle = SectionTitle(detail, "Profesiones")
+local dTitle = SectionTitle(detail, Tr("Profesiones"))
 
 local dIcon, dName = K.DetailHead(detail)
 local dSub = Text(detail, 11)
@@ -230,13 +230,13 @@ local function OverviewLines()
         if not state.filter or state.filter == cd.key then
             if first then
                 lines[#lines + 1] = {}
-                lines[#lines + 1] = Title("Enfriamientos")
+                lines[#lines + 1] = Title(Tr("Enfriamientos"))
                 first = false
             end
             local who = state.filter and "" or ("|c" .. ClassHex(cd.class) .. cd.name .. "|r · ")
             lines[#lines + 1] = {
                 l = who .. cd.recipe,
-                r = cd.left == 0 and "|cff66ff66listo|r" or N.Dur(cd.left),
+                r = cd.left == 0 and ("|cff66ff66" .. Tr("listo") .. "|r") or N.Dur(cd.left),
             }
         end
     end
@@ -256,7 +256,7 @@ local function RecipeLines(prof, name, makers)
     local reags = info and info.r or {}
     if #reags > 0 then
         lines[#lines + 1] = {}
-        lines[#lines + 1] = Title("Materiales")
+        lines[#lines + 1] = Title(Tr("Materiales"))
         local alijo = false
         local cost, priced = 0, 0
         for _, rg in ipairs(reags) do
@@ -283,7 +283,7 @@ local function RecipeLines(prof, name, makers)
             lines[#lines + 1] = Title(Tr("En la lonja"))
             local partial = priced < #reags
             lines[#lines + 1] = {
-                l = "Materiales" .. (partial and (GREY .. " (" .. priced .. Tr(" de ") .. #reags .. Tr(" con precio)|r")) or ""),
+                l = Tr("Materiales") .. (partial and (GREY .. " (" .. priced .. Tr(" de ") .. #reags .. Tr(" con precio)|r")) or ""),
                 r = Lonja.Money(cost, 11),
             }
             local sale = ns.Price(info.id)
@@ -292,7 +292,7 @@ local function RecipeLines(prof, name, makers)
                 if not partial then
                     local diff = sale - cost
                     lines[#lines + 1] = {
-                        l = diff >= 0 and "Ganancia" or Tr("Pérdida"),
+                        l = diff >= 0 and Tr("Ganancia") or Tr("Pérdida"),
                         r = (diff >= 0 and "|cff66ff66" or "|cffff6655") .. Lonja.Money(diff, 11) .. "|r",
                     }
                 end
@@ -309,12 +309,12 @@ function UpdateDetail()
     dName:SetShown(has)
     dSub:SetShown(has)
     if not has then
-        dTitle:SetText(state.filter and "Profesiones" or Tr("Profesiones de la cuenta"))
+        dTitle:SetText(state.filter and Tr("Profesiones") or Tr("Profesiones de la cuenta"))
         RenderLines(OverviewLines(), 32)
         return
     end
     local info = ns.db.recipes[state.selProf] and ns.db.recipes[state.selProf][state.selName] or {}
-    dTitle:SetText("Receta")
+    dTitle:SetText(Tr("Receta"))
     dIcon:SetTexture(info.i or "Interface\\Icons\\INV_Misc_QuestionMark")
     dName:SetText(state.selName)
     dSub:SetText(state.selProf)
@@ -429,7 +429,7 @@ end
 ---------------------------------------------------------------------------
 local function ShowSummaryTooltip(owner, anchor)
     GameTooltip:SetOwner(owner, anchor or "ANCHOR_LEFT")
-    GameTooltip:AddLine("Oficio", ACC[1], ACC[2], ACC[3])
+    GameTooltip:AddLine(Tr("Oficio"), ACC[1], ACC[2], ACC[3])
     if ns.db then
         local profs = ns.Profs()
         for _, p in ipairs(profs) do
@@ -443,7 +443,7 @@ local function ShowSummaryTooltip(owner, anchor)
                 first = false
             end
             GameTooltip:AddDoubleLine("|c" .. ClassHex(cd.class) .. cd.name .. "|r · " .. cd.recipe,
-                cd.left == 0 and "|cff66ff66listo|r" or N.Dur(cd.left), 0.8, 0.8, 0.8, 1, 1, 1)
+                cd.left == 0 and ("|cff66ff66" .. Tr("listo") .. "|r") or N.Dur(cd.left), 0.8, 0.8, 0.8, 1, 1, 1)
         end
     end
     GameTooltip:AddLine(" ")

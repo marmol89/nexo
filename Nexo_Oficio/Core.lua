@@ -37,7 +37,7 @@ Nexo.Dict({
     ["Se vende por"] = "Sold for",
     ["Pérdida"] = "Loss",
     ["Profesiones de la cuenta"] = "Professions of the account",
-    ["recetas sin registrar: "] = "recipes not recorded: ",
+    ["  ·  |cffffb347recetas sin registrar: "] = "  ·  |cffffb347recipes not recorded: ",
     [" (abre su ventana)|r"] = " (open its window)|r",
     ["  ·  Mayús+clic en la lista: enlazar en el chat"] = "  ·  Shift+click in the list: link in chat",
     ["Todas las profesiones"] = "All professions",
@@ -46,6 +46,19 @@ Nexo.Dict({
     ["Sin profesiones registradas"] = "No professions recorded",
     ["Profesión"] = "Profession",
     ["Quién"] = "Who",
+    ["receta"] = "recipe",
+    ["recetas"] = "recipes",
+    ["listo"] = "ready",
+    ["en "] = "in ",
+    ["Receta"] = "Recipe",
+    ["Profesiones"] = "Professions",
+    ["Enfriamientos"] = "Cooldowns",
+    ["Materiales"] = "Materials",
+    ["Ganancia"] = "Profit",
+    ["naranja"] = "orange",
+    ["amarillo"] = "yellow",
+    ["verde"] = "green",
+    ["gris"] = "gray",
 })
 -- Oficio: profesiones de toda la cuenta (niveles, recetas y enfriamientos)
 --
@@ -423,7 +436,7 @@ function ns.Cooldowns()
 end
 
 -- Nombre de un material; la API moderna solo da el identificador, así que se pide al juego
-local GetItemInfo = GetItemInfo or (C_Item and C_Item.GetItemInfo)
+local GetItemInfo = Nexo.GetItemInfo
 function ns.ReagName(rg)
     if not rg.name and rg.id and GetItemInfo then
         rg.name = GetItemInfo(rg.id)      -- nil hasta que el cliente tenga el objeto en caché
@@ -502,7 +515,7 @@ local function PrintSummary()
     end
     for _, cd in ipairs(ns.Cooldowns()) do
         print("  |c" .. Nexo.ClassHex(cd.class) .. cd.name .. "|r · " .. cd.recipe .. ": " ..
-            (cd.left == 0 and "|cff66ff66listo|r" or ("en " .. Nexo.Dur(cd.left))))
+            (cd.left == 0 and ("|cff66ff66" .. Tr("listo") .. "|r") or (Tr("en ") .. Nexo.Dur(cd.left))))
     end
 end
 
@@ -557,12 +570,12 @@ SlashCmdList.OFICIO = function(msg)
         print(P .. Tr("últimos escaneos (con la ventana de la profesión abierta):"))
         for _, line in ipairs(db.debug or {}) do print("  " .. line) end
     elseif low == Cmd("help") then
-        print(P .. "comandos:")
+        print(P .. Tr("comandos:"))
         print("  |cffffff00/oficio|r - " .. Tr("abrir/cerrar la ventana"))
-        print("  |cffffff00/oficio <texto>|r - " .. Tr("quién sabe fabricar algo con ese nombre"))
+        print("  |cffffff00/oficio " .. Tr("<texto>") .. "|r - " .. Tr("quién sabe fabricar algo con ese nombre"))
         print("  |cffffff00/oficio " .. Cmd("announce") .. "|r - " .. Tr("activar/desactivar el aviso de enfriamientos al entrar"))
         print("  |cffffff00/oficio " .. Cmd("minimap") .. "|r - " .. Tr("mostrar/ocultar el botón del minimapa"))
-        print("  |cffffff00/oficio " .. Cmd("forget") .. " <personaje>|r - " .. Tr("borrar lo guardado de otro personaje"))
+        print("  |cffffff00/oficio " .. Cmd("forget") .. " " .. Tr("<personaje>") .. "|r - " .. Tr("borrar lo guardado de otro personaje"))
         print("  |cffffff00/oficio " .. Cmd("reset") .. "|r - " .. Tr("borrar lo guardado de este personaje"))
         print("  |cffffff00/oficio " .. Cmd("diag") .. "|r - " .. Tr("mostrar qué ha leído de la profesión abierta"))
     elseif msg ~= "" then

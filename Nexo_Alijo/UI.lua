@@ -77,7 +77,7 @@ local search = K.Search(main, {
 })
 
 local LOCS = { { "all", Tr("Todo") }, { "bags", Tr("Bolsas") }, { "bank", Tr("Banco") }, { "equip", Tr("Equipado") } }
-if ns.hasWarband then LOCS[#LOCS + 1] = { "warband", "Banda" } end
+if ns.hasWarband then LOCS[#LOCS + 1] = { "warband", Tr("Banda") } end
 local locBtns = K.Tabs(main, LOCS, 72, function(loc)
     state.loc = loc
     ResetScroll()
@@ -147,8 +147,8 @@ local sorter = K.Sorter(listPanel, state, function()
     ResetScroll()
     ns.Refresh()
 end, { 0.55, 0.7, 0.62 })
-sorter:Add("name", "Objeto", 36, 200, "LEFT")
-sorter:Add("count", "Cantidad", 232, 74, "RIGHT")
+sorter:Add("name", Tr("Objeto"), 36, 200, "LEFT")
+sorter:Add("count", Tr("Cantidad"), 232, 74, "RIGHT")
 local whereHeader = Text(listPanel, 11, "GameFontNormal")
 whereHeader:SetPoint("TOPLEFT", 310, -7)
 whereHeader:SetText(Tr("Dónde"))
@@ -354,7 +354,7 @@ local function AddToTooltip(tip, id)
         tip:AddDoubleLine("|c" .. ClassHex(o.class) .. o.name .. "|r", o.total .. " |cff9aa5a0(" .. LocText(o) .. ")|r", 1, 1, 1, 1, 1, 1)
     end
     if #owners > 1 then
-        tip:AddDoubleLine(ACC_HEX .. "Alijo · total|r", total, 1, 1, 1, ACC[1], ACC[2], ACC[3])
+        tip:AddDoubleLine(ACC_HEX .. Tr("Alijo") .. " · total|r", total, 1, 1, 1, ACC[1], ACC[2], ACC[3])
     end
     return true
 end
@@ -365,7 +365,7 @@ end
 
 local function ShowSummaryTooltip(owner, anchor)
     GameTooltip:SetOwner(owner, anchor or "ANCHOR_LEFT")
-    GameTooltip:AddLine("Alijo", ACC[1], ACC[2], ACC[3])
+    GameTooltip:AddLine(Tr("Alijo"), ACC[1], ACC[2], ACC[3])
     local chars = ns.CharList()
     GameTooltip:AddDoubleLine(Tr("Personajes registrados"), #chars, 0.8, 0.8, 0.8, 1, 1, 1)
     GameTooltip:AddDoubleLine(Tr("Objetos distintos"), #ns.Index(nil, "all"), 0.8, 0.8, 0.8, 1, 1, 1)

@@ -1,11 +1,11 @@
 ---
 name: nexo-sin-duplicados
-description: Evita el código duplicado entre los addons de WoW de este repositorio (Nexo, Tesorero, Bitácora, Alijo, Senda, Oficio, Lonja). Úsalo SIEMPRE antes de escribir o cambiar Lua en cualquiera de ellos, al crear un addon nuevo, al añadir una ventana, lista, tooltip, comando, formato de texto o manejo de eventos, y cuando se pida revisar, limpiar o refactorizar código repetido, aunque el usuario no mencione la palabra "duplicado". Dice qué ofrece ya el núcleo Nexo, cuándo y cómo mover código a él, e incluye un detector que señala la duplicación nueva.
+description: Evita el código duplicado entre los addons de WoW de este repositorio (Nexo, Tesorero, Bitácora, Alijo, Senda, Oficio, Lonja, Vuelo). Úsalo SIEMPRE antes de escribir o cambiar Lua en cualquiera de ellos, al crear un addon nuevo, al añadir una ventana, lista, tooltip, comando, formato de texto o manejo de eventos, y cuando se pida revisar, limpiar o refactorizar código repetido, aunque el usuario no mencione la palabra "duplicado". Dice qué ofrece ya el núcleo Nexo, cuándo y cómo mover código a él, e incluye un detector que señala la duplicación nueva.
 ---
 
 # Nexo sin duplicados
 
-Este repositorio tiene un núcleo, **Nexo**, y seis addons que dependen de él, en carpetas
+Este repositorio tiene un núcleo, **Nexo**, y siete addons que dependen de él, en carpetas
 `Nexo_<nombre>` (`Nexo_Tesorero`, `Nexo_Alijo`...). Un addon nuevo se llama igual. Todo lo que
 necesiten dos addons vive en Nexo y los addons lo usan desde ahí.
 
@@ -32,7 +32,7 @@ un arreglo vale para todos.
 | Duraciones, números, fechas, plurales | `Nexo.Dur`, `Num`, `DayKey`, `DayKeyToTime`, `MidnightDaysAgo`, `DayLabel`, `Plural` |
 | Dinero con iconos, «hace 5 min» | `Nexo.Money(cobre, tamaño, full)`, `Nexo.Ago(hora, textoSiNunca)` |
 | Colores de clase y de calidad | `Nexo.ClassHex`, `ClassRGB`, `QualityRGB` |
-| Id de un enlace de objeto, claves ordenadas, nombre sin reino | `Nexo.ItemID`, `Keys`, `ShortName` |
+| Id de un enlace de objeto, `GetItemInfo` del cliente, claves ordenadas, nombre sin reino | `Nexo.ItemID`, `GetItemInfo`, `Keys`, `ShortName` |
 | Personaje actual y registro de la cuenta | `Nexo.CharKey`, `Char`, `CharList` |
 | Tabla de personajes del propio addon (`db.chars`) | `Nexo.InitChar(chars, nuevo)`, `EachChar(chars, filtro, fn)`, `FindChar(chars, nombre, menosEste)` |
 | Periodos de un resumen | `Nexo.PERIODS`, `Nexo.PERIOD_DAYS` |

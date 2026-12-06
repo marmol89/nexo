@@ -77,7 +77,7 @@ local function Paint()
     if left > 0 then
         clock:SetText((f.exact and "" or "|cffaab4be~|r") .. ns.Clock(math.ceil(left)))
     else
-        clock:SetText("|cffaab4beLlegando|r")
+        clock:SetText("|cffaab4be" .. Tr("Llegando") .. "|r")
     end
     bar:SetWidth(math.max(1, (W - 2) * math.min(1, math.max(0, left) / f.est)))
     bar:Show()
@@ -93,7 +93,7 @@ end)
 
 box:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-    GameTooltip:AddLine("Vuelo", ACC[1], ACC[2], ACC[3])
+    GameTooltip:AddLine(Tr("Vuelo"), ACC[1], ACC[2], ACC[3])
     local f = ns.flight
     if f and f.est and not f.exact then
         GameTooltip:AddLine(Tr("Tiempo aproximado: esta ruta aún no está medida."), 0.8, 0.8, 0.8)
@@ -143,11 +143,11 @@ local function AddTime(slot)
     if not ns.db or not slot or GameTooltip:IsForbidden() then return end
     local r = ns.Route(slot)
     if r.exact then
-        GameTooltip:AddDoubleLine("Vuelo", ns.Clock(r.est) .. " min", ACC[1], ACC[2], ACC[3], 1, 1, 1)
+        GameTooltip:AddDoubleLine(Tr("Vuelo"), ns.Clock(r.est) .. " min", ACC[1], ACC[2], ACC[3], 1, 1, 1)
     elseif r.est then
-        GameTooltip:AddDoubleLine("Vuelo", Tr("unos ") .. ns.Clock(r.est) .. " min", ACC[1], ACC[2], ACC[3], 0.8, 0.8, 0.8)
+        GameTooltip:AddDoubleLine(Tr("Vuelo"), Tr("unos ") .. ns.Clock(r.est) .. " min", ACC[1], ACC[2], ACC[3], 0.8, 0.8, 0.8)
     else
-        GameTooltip:AddDoubleLine("Vuelo", Tr("sin medir"), ACC[1], ACC[2], ACC[3], 0.6, 0.6, 0.6)
+        GameTooltip:AddDoubleLine(Tr("Vuelo"), Tr("sin medir"), ACC[1], ACC[2], ACC[3], 0.6, 0.6, 0.6)
     end
     GameTooltip:Show()
 end
@@ -183,7 +183,7 @@ N.Reg(ev, "ADDON_LOADED", "TAXIMAP_OPENED")
 ---------------------------------------------------------------------------
 local function ShowSummaryTooltip(owner, anchor)
     GameTooltip:SetOwner(owner, anchor or "ANCHOR_LEFT")
-    GameTooltip:AddLine("Vuelo", ACC[1], ACC[2], ACC[3])
+    GameTooltip:AddLine(Tr("Vuelo"), ACC[1], ACC[2], ACC[3])
     GameTooltip:AddDoubleLine(Tr("Rutas medidas"), ns.RouteCount(), 0.8, 0.8, 0.8, 1, 1, 1)
     local f = ns.flight
     if f and f.to then GameTooltip:AddDoubleLine(Tr("Volando a"), ns.Place(f.to), 0.8, 0.8, 0.8, 1, 1, 1) end

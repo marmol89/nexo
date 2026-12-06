@@ -6,7 +6,7 @@ Nexo.Dict({
     ["\"Escanear subasta\" para empezar.|r"] = "\"Scan auction\" to start.|r",
     ["objeto de tu lista está"] = "item on your list is",
     ["objetos de tu lista están"] = "items on your list are",
-    ["Escaneando página "] = " Scanning page ",
+    ["Escaneando página "] = "Scanning page ",
     ["Leyendo subastas: %d%%"] = "Reading auctions: %d%%",
     ["Esperando la lista de subastas..."] = "Waiting for the auction list...",
     ["escaneo completo: "] = "full scan: ",
@@ -63,8 +63,6 @@ Nexo.Dict({
     ["mostrar/ocultar el botón del minimapa"] = "show/hide the minimap button",
     ["borrar los precios guardados de este reino"] = "delete the saved prices of this realm",
     ["mostrar qué API de subasta tiene el cliente y los últimos escaneos"] = "show which auction API the client has and the last scans",
-    [" objeto de tu lista está"] = " item on your list is",
-    [" objetos de tu lista están"] = " items on your list are",
     [" a tu precio o por debajo:"] = " at your price or below:",
     ["  %s: %s (máximo %s) · quedan %d"] = "  %s: %s (max %s) · %d left",
     ["  Pulsa el botón |cffffff00Lonja: comprar|r de encima de la subasta: cada compra pide un clic tuyo."] = "  Press the |cffffff00Lonja: buy|r button above the auction: each purchase needs one click from you.",
@@ -90,14 +88,14 @@ Nexo.Dict({
     ["nada de tu lista de compra está a tu precio."] = "nothing on your shopping list is at your price.",
     ["la lista de compra está vacía. Elige un objeto en la ventana de Lonja y ponle precio y cantidad,"] = "the shopping list is empty. Choose an item in the Lonja window and set a price and quantity,",
     ["  o escribe "] = "  or type ",
-    [" <enlace del objeto> <precio máximo> <cantidad>|r."] = " <enlace del objeto> <precio máximo> <cantidad>|r.",
+    [" <enlace del objeto> <precio máximo> <cantidad>|r."] = " <item link> <max price> <quantity>|r.",
     ["lista de compra:"] = "shopping list:",
     ["  %s: %d a %s como mucho · %s"] = "  %s: %d at %s at most · %s",
     ["ahora a "] = "now at ",
     [" |cff66ff66(a tu precio)|r"] = " |cff66ff66(at your price)|r",
     ["sin precio visto"] = "no price seen",
     ["uso: "] = "usage: ",
-    [" <enlace del objeto> <precio máximo por unidad> <cantidad>|r"] = " <enlace del objeto> <precio máximo por unidad> <cantidad>|r",
+    [" <enlace del objeto> <precio máximo por unidad> <cantidad>|r"] = " <item link> <max price per unit> <quantity>|r",
     ["  El precio va en oro (|cffffff001.5|r) o con monedas (|cffffff001g 50s|r). Ejemplo:"] = "  The price is in gold (|cffffff001.5|r) or in coins (|cffffff001g 50s|r). Example:",
     ["%s: comprar %d a %s como mucho."] = "%s: buy %d at %s at most.",
     ["ese objeto no está en la lista de compra."] = "that item is not on the shopping list.",
@@ -162,6 +160,9 @@ Nexo.Dict({
     [" (ahora "] = " (now ",
     ["no hay ningún precio guardado de "] = "there is no saved price for ",
     ["los precios guardados sin nombre de reino se han unido a los de %s (%d objetos)."] = "the saved prices without a realm name were merged into those of %s (%d items).",
+    ["<enlace>"] = "<link>",
+    ["<enlace> <precio> <cantidad>"] = "<link> <price> <quantity>",
+    [" [Paño de lino] 0.02 40"] = " [Linen Cloth] 0.02 40",
 })
 -- Lonja: precios de la casa de subastas
 --
@@ -184,7 +185,7 @@ if Nexo.Antiguo(ADDON) then return end
 
 local P = "|cfff0786aLonja:|r "
 local floor, min, max, abs = math.floor, math.min, math.max, math.abs
-local GetItemInfo = GetItemInfo or (C_Item and C_Item.GetItemInfo)
+local GetItemInfo = Nexo.GetItemInfo
 
 local HISTORY_DAYS = 14     -- días de historial que se conservan por objeto (con 30, el archivo guardado pasa de unos 8 a unos 15 MB)
 local MIN_BASE = 3          -- días anteriores que hacen falta para saber cuál es el precio habitual
@@ -374,7 +375,7 @@ function ns.ScanStatus()
     if not scan then return nil end
     if scan.mode == "pages" then
         local pages = scan.total and max(1, math.ceil(scan.total / PAGE))
-        return Tr("Escaneando página ") .. (scan.page + 1) .. (pages and (" de " .. pages) or "") .. "..."
+        return Tr("Escaneando página ") .. (scan.page + 1) .. (pages and (Tr(" de ") .. pages) or "") .. "..."
     end
     if scan.reading and scan.total and scan.total > 0 then
         return (Tr("Leyendo subastas: %d%%")):format(floor((scan.read or 0) / scan.total * 100))
@@ -539,7 +540,14 @@ local function OnBrowseResults()
     for _, r in ipairs(C_AuctionHouse.GetBrowseResults() or {}) do
         local id = r.itemKey and r.itemKey.itemID
         if id and r.minPrice and r.minPrice > 0 then
-            obs[id] = { p = r.minPrice, n = r.totalQuantity or 0 }
+            -- un mismo objeto puede salir varias veces (equipo de distintos niveles): vale el más barato y se suman las unidades
+            local o = obs[id]
+            if not o then
+                obs[id] = { p = r.minPrice, n = r.totalQuantity or 0 }
+            else
+                o.p = min(o.p, r.minPrice)
+                o.n = o.n + (r.totalQuantity or 0)
+            end
         end
     end
     if next(obs) then
@@ -986,16 +994,16 @@ SlashCmdList.LONJA = function(msg)
     elseif low == Cmd("help") then
         print(P .. Tr("comandos:"))
         print("  |cffffff00/lonja|r - " .. Tr("abrir/cerrar la ventana"))
-        print("  |cffffff00/lonja <texto>|r - " .. Tr("abrir buscando ese texto en los precios guardados"))
-        print("  |cffffff00/lonja <enlace>|r - " .. Tr("abrir con ese objeto elegido (pega su enlace)"))
+        print("  |cffffff00/lonja " .. Tr("<texto>") .. "|r - " .. Tr("abrir buscando ese texto en los precios guardados"))
+        print("  |cffffff00/lonja " .. Tr("<enlace>") .. "|r - " .. Tr("abrir con ese objeto elegido (pega su enlace)"))
         print("  |cffffff00/lonja " .. Cmd("deals") .. "|r - " .. Tr("ver las gangas: objetos por debajo de su precio habitual"))
         print("  |cffffff00/lonja " .. Cmd("threshold") .. " <5-95>|r - " .. Tr("cambiar el porcentaje que marca una ganga o un cambio de precio"))
         print("  |cffffff00/lonja " .. Cmd("scan") .. "|r - " .. Tr("escanear la casa de subastas (tiene que estar abierta)"))
         print("  |cffffff00/lonja " .. Cmd("stop") .. "|r - " .. Tr("parar el escaneo en marcha"))
         print("  |cffffff00/lonja " .. Cmd("auto") .. "|r - " .. Tr("activar/desactivar el escaneo automático al abrir la subasta"))
         print("  |cffffff00/lonja " .. Cmd("buy") .. "|r - " .. Tr("ver la lista de compra"))
-        print("  |cffffff00/lonja " .. Cmd("buy") .. " <enlace> <precio> <cantidad>|r - " .. Tr("apuntar un objeto en la lista de compra"))
-        print("  |cffffff00/lonja " .. Cmd("remove") .. " <enlace>|r - " .. Tr("quitarlo de la lista de compra"))
+        print("  |cffffff00/lonja " .. Cmd("buy") .. " " .. Tr("<enlace> <precio> <cantidad>") .. "|r - " .. Tr("apuntar un objeto en la lista de compra"))
+        print("  |cffffff00/lonja " .. Cmd("remove") .. " " .. Tr("<enlace>") .. "|r - " .. Tr("quitarlo de la lista de compra"))
         print("  |cffffff00/lonja " .. Cmd("tooltip") .. "|r - " .. Tr("activar/desactivar el precio en el tooltip de los objetos"))
         print("  |cffffff00/lonja " .. Cmd("minimap") .. "|r - " .. Tr("mostrar/ocultar el botón del minimapa"))
         print("  |cffffff00/lonja " .. Cmd("reset") .. "|r - " .. Tr("borrar los precios guardados de este reino"))

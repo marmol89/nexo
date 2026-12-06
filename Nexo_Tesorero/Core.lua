@@ -9,7 +9,6 @@ Nexo.Dict({
     ["Correo"] = "Mail",
     ["Comercio"] = "Trade",
     ["Vuelos"] = "Flights",
-    ["Otros"] = "Other",
     ["historial de este personaje borrado."] = "history of this character deleted.",
     ["esto borrará TODO el historial de "] = "this will delete ALL the history of ",
     [". Escribe "] = ". Type ",
@@ -34,8 +33,6 @@ Nexo.Dict({
     [" /hora"] = " /hour",
     ["desde que instalaste Tesorero"] = "since you installed Tesorero",
     ["Récord: "] = "Record: ",
-    [" personaje"] = " character",
-    [" personajes"] = " characters",
     ["Sobre todo: "] = "Mostly: ",
     ["Ahorras el %d%%"] = "You save %d%%",
     ["|cffff8a8aGastas más de lo que ganas|r"] = "|cffff8a8aYou spend more than you earn|r",
@@ -49,10 +46,15 @@ Nexo.Dict({
     ["  Gastado"] = "  Spent",
     ["Total histórico"] = "Lifetime total",
     ["Oro de la cuenta"] = "Account gold",
-    ["Ganado"] = "Earned",
     ["Gastado"] = "Spent",
-    ["Botín "] = "Loot ",
-    ["Oro"] = "Gold",
+    ["Reparaciones"] = "Repairs",
+    ["Entrenador"] = "Trainer",
+    ["Ingresos"] = "Income",
+    ["Gastos"] = "Expenses",
+    ["Neto"] = "Net",
+    ["Movimientos"] = "Movements",
+    ["Fecha"] = "Date",
+    ["Zona"] = "Zone",
 })
 -- Tesorero: registro de ingresos y gastos de oro
 local ADDON, ns = ...
@@ -69,14 +71,14 @@ local TRIM_TO = 3000
 ns.CAT_ORDER = { "loot", "quest", "vendor", "repair", "auction", "mail", "trade", "taxi", "trainer", "other" }
 ns.CATS = {
     loot    = { name = Tr("Botín"),        color = { 1.00, 0.82, 0.00 }, icon = "Interface\\Icons\\INV_Misc_Coin_02" },
-    quest   = { name = "Misiones",     color = { 0.35, 0.75, 1.00 }, icon = "Interface\\Icons\\INV_Misc_Note_01" },
+    quest   = { name = Tr("Misiones"),     color = { 0.35, 0.75, 1.00 }, icon = "Interface\\Icons\\INV_Misc_Note_01" },
     vendor  = { name = Tr("Mercader"),     color = { 0.95, 0.55, 0.20 }, icon = "Interface\\Icons\\INV_Misc_Bag_10" },
-    repair  = { name = "Reparaciones", color = { 0.70, 0.70, 0.75 }, icon = "Interface\\Icons\\Trade_BlackSmithing" },
+    repair  = { name = Tr("Reparaciones"), color = { 0.70, 0.70, 0.75 }, icon = "Interface\\Icons\\Trade_BlackSmithing" },
     auction = { name = Tr("Subasta"),      color = { 0.80, 0.45, 1.00 }, icon = "Interface\\Icons\\INV_Hammer_15" },
     mail    = { name = Tr("Correo"),       color = { 0.95, 0.90, 0.60 }, icon = "Interface\\Icons\\INV_Letter_15" },
     trade   = { name = Tr("Comercio"),     color = { 0.40, 0.90, 0.60 }, icon = "Interface\\Icons\\INV_Misc_Coin_01" },
     taxi    = { name = Tr("Vuelos"),       color = { 0.55, 0.85, 0.95 }, icon = "Interface\\Icons\\Ability_Hunter_EagleEye" },
-    trainer = { name = "Entrenador",   color = { 1.00, 0.45, 0.45 }, icon = "Interface\\Icons\\INV_Misc_Book_09" },
+    trainer = { name = Tr("Entrenador"),   color = { 1.00, 0.45, 0.45 }, icon = "Interface\\Icons\\INV_Misc_Book_09" },
     other   = { name = Tr("Otros"),        color = { 0.60, 0.60, 0.60 }, icon = "Interface\\Icons\\INV_Misc_QuestionMark" },
 }
 
@@ -368,7 +370,7 @@ SlashCmdList.TESORERO = function(msg)
     elseif msg == Cmd("minimap") then
         print(P .. Tr("botón del minimapa (compartido, Nexo) ") .. (N.ToggleMinimap() and Tr("oculto") or Tr("visible")) .. ".")
     elseif msg == Cmd("help") then
-        print(P .. "comandos:")
+        print(P .. Tr("comandos:"))
         print("  |cffffff00/tesoro|r - " .. Tr("abrir/cerrar la ventana"))
         print("  |cffffff00/tesoro " .. Cmd("minimap") .. "|r - " .. Tr("mostrar/ocultar el botón del minimapa"))
         print("  |cffffff00/tesoro " .. Cmd("reset") .. "|r - " .. Tr("borrar el historial de este personaje"))

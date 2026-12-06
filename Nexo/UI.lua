@@ -117,7 +117,7 @@ end
 
 -- Pone el enlace de un objeto en el cuadro de chat abierto; devuelve true si lo hizo
 function N.LinkItem(id)
-    local get = GetItemInfo or (C_Item and C_Item.GetItemInfo)
+    local get = N.GetItemInfo
     if not id or not get then return false end
     local _, link = get(id)
     if not link then return false end

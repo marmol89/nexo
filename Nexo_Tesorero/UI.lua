@@ -118,7 +118,7 @@ catHint:SetText(Tr("clic = filtrar movimientos"))
 -- Barras de composición (de dónde viene / a dónde va el oro)
 local STACK_W = LEFT_W - 20 - 62
 local stacks = {}
-for i, def in ipairs({ { "Ingresos", GREEN }, { "Gastos", RED } }) do
+for i, def in ipairs({ { Tr("Ingresos"), GREEN }, { Tr("Gastos"), RED } }) do
     local y = -34 - (i - 1) * 18
     local lbl = Text(catPanel, 10)
     lbl:SetPoint("TOPLEFT", 10, y - 1)
@@ -204,7 +204,7 @@ for i = 1, #ns.CAT_ORDER do
         GameTooltip:AddLine(self.catName, 1, 0.82, 0)
         GameTooltip:AddDoubleLine(Tr("Ganado"), ns.Money(self.data.i, 12, true), GREEN[1], GREEN[2], GREEN[3], 1, 1, 1)
         GameTooltip:AddDoubleLine(Tr("Gastado"), ns.Money(self.data.o, 12, true), RED[1], RED[2], RED[3], 1, 1, 1)
-        GameTooltip:AddDoubleLine("Neto", ns.Signed(self.data.i - self.data.o, 12, true), 0.8, 0.8, 0.8, 1, 1, 1)
+        GameTooltip:AddDoubleLine(Tr("Neto"), ns.Signed(self.data.i - self.data.o, 12, true), 0.8, 0.8, 0.8, 1, 1, 1)
         GameTooltip:AddLine(" ")
         GameTooltip:AddLine(state.cat == self.cat and Tr("Clic para quitar el filtro") or Tr("Clic para ver solo estos movimientos"), 0.6, 0.6, 0.6)
         GameTooltip:Show()
@@ -229,7 +229,7 @@ local hist = Panel(main)
 hist:SetPoint("TOPLEFT", chart, "TOPRIGHT", 10, 0)
 hist:SetPoint("TOPRIGHT", main, "TOPRIGHT", -PAD, TOP_Y)
 hist:SetHeight(contentH)
-SectionTitle(hist, "Movimientos")
+SectionTitle(hist, Tr("Movimientos"))
 local histCount = Text(hist, 10)
 histCount:SetPoint("TOPRIGHT", -10, -10)
 histCount:SetTextColor(0.55, 0.55, 0.55)
@@ -300,9 +300,9 @@ for i = 1, HIST_ROWS do
         GameTooltip:AddLine(cat.name, cat.color[1], cat.color[2], cat.color[3])
         GameTooltip:AddLine(ns.Signed(e.d, 13, true))
         GameTooltip:AddLine(" ")
-        GameTooltip:AddDoubleLine("Fecha", date("%d/%m/%Y %H:%M:%S", e.t), 0.7, 0.7, 0.7, 1, 1, 1)
-        if e.zone and e.zone ~= "" then GameTooltip:AddDoubleLine("Zona", e.zone, 0.7, 0.7, 0.7, 1, 1, 1) end
-        GameTooltip:AddDoubleLine("Personaje", "|c" .. ClassHex(e.class) .. e.char .. "|r", 0.7, 0.7, 0.7)
+        GameTooltip:AddDoubleLine(Tr("Fecha"), date("%d/%m/%Y %H:%M:%S", e.t), 0.7, 0.7, 0.7, 1, 1, 1)
+        if e.zone and e.zone ~= "" then GameTooltip:AddDoubleLine(Tr("Zona"), e.zone, 0.7, 0.7, 0.7, 1, 1, 1) end
+        GameTooltip:AddDoubleLine(Tr("Personaje"), "|c" .. ClassHex(e.class) .. e.char .. "|r", 0.7, 0.7, 0.7)
         GameTooltip:Show()
     end)
     r:SetScript("OnLeave", function(self) self.hl:Hide() GameTooltip:Hide() end)
@@ -394,7 +394,7 @@ function ns.Refresh()
     if state.filter then
         cards[1].sub:SetText(Tr("Récord: ") .. ns.Money(peak, 10))
     else
-        cards[1].sub:SetText(n .. (n == 1 and Tr(" personaje") or Tr(" personajes")))
+        cards[1].sub:SetText(N.Plural(n, "personaje", "personajes"))
     end
     cards[2].value:SetText(inc > 0 and ns.Money(inc, 14) or "|cff666666—|r")
     cards[3].value:SetText(out > 0 and ns.Money(out, 14) or "|cff666666—|r")
@@ -506,7 +506,6 @@ function ns.Refresh()
 end
 
 function ns.OnDataChanged()
-    if ns.UpdateMinimapTooltip then ns.UpdateMinimapTooltip() end
     if main:IsShown() then N.Debounce("Tesorero.refresh", 0.2, ns.Refresh) end
 end
 
@@ -523,7 +522,7 @@ end
 
 local function ShowSummaryTooltip(owner, anchor)
     GameTooltip:SetOwner(owner, anchor or "ANCHOR_LEFT")
-    GameTooltip:AddLine("Tesorero", 1, 0.82, 0)
+    GameTooltip:AddLine(Tr("Tesorero"), 1, 0.82, 0)
     local key = ns.charKey
     local incT, outT = ns.Aggregate(key, "today")
     local incA, outA = ns.Aggregate(key, "all")
