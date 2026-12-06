@@ -49,9 +49,6 @@ Nexo.Dict({
     ["precio en el tooltip de los objetos "] = "price in the item tooltip ",
     [" borrados."] = " deleted.",
     ["esto borrará todos los precios guardados de "] = "this will delete all the saved prices of ",
-    [". Escribe "] = ". Type ",
-    [" para hacerlo."] = " to do it.",
-    ["abrir/cerrar la ventana"] = "open/close the window",
     ["abrir buscando ese texto en los precios guardados"] = "open searching that text in the saved prices",
     ["escanear la casa de subastas (tiene que estar abierta)"] = "scan the auction house (it must be open)",
     ["parar el escaneo en marcha"] = "stop the scan in progress",
@@ -60,7 +57,6 @@ Nexo.Dict({
     ["apuntar un objeto en la lista de compra"] = "add an item to the shopping list",
     ["quitarlo de la lista de compra"] = "remove it from the shopping list",
     ["activar/desactivar el precio en el tooltip de los objetos"] = "turn the price in the item tooltip on/off",
-    ["mostrar/ocultar el botón del minimapa"] = "show/hide the minimap button",
     ["borrar los precios guardados de este reino"] = "delete the saved prices of this realm",
     ["mostrar qué API de subasta tiene el cliente y los últimos escaneos"] = "show which auction API the client has and the last scans",
     [" a tu precio o por debajo:"] = " at your price or below:",
@@ -149,8 +145,6 @@ Nexo.Dict({
     ["Último escaneo"] = "Last scan",
 })
 Nexo.Dict({
-    ["objeto"] = "item",
-    ["objetos"] = "items",
     ["gangas: %d (precio un %d%% o más por debajo de lo habitual). Escribe %s para verlas."] = "deals: %d (price %d%% or more below the usual). Type %s to see them.",
     ["Categoría "] = "Category ",
     ["ver las gangas: objetos por debajo de su precio habitual"] = "see the deals: items below their usual price",
@@ -184,6 +178,7 @@ local ADDON, ns = ...
 if Nexo.Antiguo(ADDON) then return end
 
 local P = "|cfff0786aLonja:|r "
+ns.P = P            -- el prefijo de los mensajes: Compra.lua y UI.lua usan este
 local floor, min, max, abs = math.floor, math.min, math.max, math.abs
 local GetItemInfo = Nexo.GetItemInfo
 
@@ -622,7 +617,7 @@ function ns.Have(id)
     if Alijo and Alijo.Have then return Alijo.Have(id, true) end
 end
 
-function ns.HasAlijo() return AlijoDB ~= nil and AlijoDB.chars ~= nil end
+function ns.HasAlijo() return Alijo ~= nil and Alijo.Ready ~= nil and Alijo.Ready() end
 
 ---------------------------------------------------------------------------
 -- Historial y mercado
@@ -783,16 +778,7 @@ end
 -- Unidades de cada objeto en bolsas y bancos de la cuenta según Alijo: { [id] = unidades } (nil si Alijo no está)
 function ns.Owned()
     if not ns.HasAlijo() then return nil end
-    local own = {}
-    local function add(items)
-        for id, n in pairs(items or {}) do own[id] = (own[id] or 0) + n end
-    end
-    for _, c in pairs(AlijoDB.chars) do
-        add(c.bags)
-        add(c.bank)
-    end
-    if AlijoDB.warband then add(AlijoDB.warband.items) end
-    return own
+    return Alijo.Totals(true)
 end
 
 -- Cómo ha cambiado lo que tienes en la cuenta en los últimos days días: valor ahora, valor entonces y
@@ -832,18 +818,14 @@ function ns.AccountValue()
         end
         return v
     end
-    for key, c in pairs(AlijoDB.chars) do
-        local v = sum(c.bags) + sum(c.bank)
+    Alijo.Each(function(key, c, bags, bank)
+        local v = sum(bags) + sum(bank)
         if v > 0 then
-            list[#list + 1] = { key = key, name = c.name or Nexo.ShortName(key), class = c.class, value = v }
+            -- c es nil en el banco de la banda
+            list[#list + 1] = { key = key, name = c and (c.name or Nexo.ShortName(key)) or Tr("Banco de la banda"), class = c and c.class, value = v }
             total = total + v
         end
-    end
-    local w = AlijoDB.warband and sum(AlijoDB.warband.items) or 0
-    if w > 0 then
-        list[#list + 1] = { key = "@banda", name = Tr("Banco de la banda"), value = w }
-        total = total + w
-    end
+    end, true)
     table.sort(list, function(a, b) return a.value > b.value end)
     return total, list
 end
@@ -947,27 +929,29 @@ end
 
 SLASH_LONJA1 = "/lonja"
 SlashCmdList.LONJA = function(msg)
-    msg = (msg or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    msg = Nexo.Trim(msg)
     local low = msg:lower()
     local Cmd = function(k) return Nexo.Cmd("lonja", k) end
+    local Help = function(cmd, text) Nexo.PrintHelpLine("/lonja", cmd, text) end
+    local buyArg, removeArg = Nexo.Arg(msg, Cmd("buy")), Nexo.Arg(msg, Cmd("remove"))
     if low == Cmd("scan") then
         ns.StartScan()
     elseif low == Cmd("stop") then
         if scan then ns.StopScan() else print(P .. Tr("no hay ningún escaneo en marcha.")) end
     elseif low == Cmd("auto") then
         db.settings.auto = not ns.AutoScan()
-        print(P .. Tr("escaneo automático al abrir la subasta ") .. (db.settings.auto and Tr("activado") or Tr("desactivado")) .. ".")
+        Nexo.PrintToggle(P, Tr("escaneo automático al abrir la subasta "), db.settings.auto)
     elseif low == Cmd("buy") or low == Cmd("list") then
         ns.PrintBuyList()
-    elseif low:find("^" .. Cmd("buy") .. "%s") then
-        ns.BuyCommand(msg:sub(#Cmd("buy") + 2):gsub("^%s+", ""))
-    elseif low:find("^" .. Cmd("remove") .. "%s") then
-        ns.BuyRemoveCommand(msg:sub(#Cmd("remove") + 2):gsub("^%s+", ""))
+    elseif buyArg then
+        ns.BuyCommand(buyArg)
+    elseif removeArg then
+        ns.BuyRemoveCommand(removeArg)
     elseif low == Cmd("tooltip") then
         db.settings.tooltip = not ns.TooltipEnabled()
-        print(P .. Tr("precio en el tooltip de los objetos ") .. (db.settings.tooltip and Tr("activado") or Tr("desactivado")) .. ".")
+        Nexo.PrintToggle(P, Tr("precio en el tooltip de los objetos "), db.settings.tooltip)
     elseif low == Cmd("minimap") then
-        print(P .. Tr("botón del minimapa (compartido, Nexo) ") .. (Nexo.ToggleMinimap() and Tr("oculto") or Tr("visible")) .. ".")
+        Nexo.PrintMinimap(P)
     elseif low == Cmd("resetConfirm") then
         local buy = realm.buy       -- la lista de compra no son precios: se conserva
         db.realms[realmKey] = nil
@@ -976,7 +960,7 @@ SlashCmdList.LONJA = function(msg)
         Changed()
         print(P .. Tr("precios de ") .. realmKey .. Tr(" borrados."))
     elseif low == Cmd("reset") then
-        print(P .. Tr("esto borrará todos los precios guardados de ") .. realmKey .. Tr(". Escribe ") .. "|cffffff00/lonja " .. Cmd("resetConfirm") .. "|r" .. Tr(" para hacerlo."))
+        Nexo.PrintResetAsk(P, Tr("esto borrará todos los precios guardados de ") .. realmKey, "/lonja", Cmd("resetConfirm"))
     elseif low == Cmd("diag") then
         PrintDiag()
     elseif low == Cmd("deals") then
@@ -993,21 +977,21 @@ SlashCmdList.LONJA = function(msg)
         end
     elseif low == Cmd("help") then
         print(P .. Tr("comandos:"))
-        print("  |cffffff00/lonja|r - " .. Tr("abrir/cerrar la ventana"))
-        print("  |cffffff00/lonja " .. Tr("<texto>") .. "|r - " .. Tr("abrir buscando ese texto en los precios guardados"))
-        print("  |cffffff00/lonja " .. Tr("<enlace>") .. "|r - " .. Tr("abrir con ese objeto elegido (pega su enlace)"))
-        print("  |cffffff00/lonja " .. Cmd("deals") .. "|r - " .. Tr("ver las gangas: objetos por debajo de su precio habitual"))
-        print("  |cffffff00/lonja " .. Cmd("threshold") .. " <5-95>|r - " .. Tr("cambiar el porcentaje que marca una ganga o un cambio de precio"))
-        print("  |cffffff00/lonja " .. Cmd("scan") .. "|r - " .. Tr("escanear la casa de subastas (tiene que estar abierta)"))
-        print("  |cffffff00/lonja " .. Cmd("stop") .. "|r - " .. Tr("parar el escaneo en marcha"))
-        print("  |cffffff00/lonja " .. Cmd("auto") .. "|r - " .. Tr("activar/desactivar el escaneo automático al abrir la subasta"))
-        print("  |cffffff00/lonja " .. Cmd("buy") .. "|r - " .. Tr("ver la lista de compra"))
-        print("  |cffffff00/lonja " .. Cmd("buy") .. " " .. Tr("<enlace> <precio> <cantidad>") .. "|r - " .. Tr("apuntar un objeto en la lista de compra"))
-        print("  |cffffff00/lonja " .. Cmd("remove") .. " " .. Tr("<enlace>") .. "|r - " .. Tr("quitarlo de la lista de compra"))
-        print("  |cffffff00/lonja " .. Cmd("tooltip") .. "|r - " .. Tr("activar/desactivar el precio en el tooltip de los objetos"))
-        print("  |cffffff00/lonja " .. Cmd("minimap") .. "|r - " .. Tr("mostrar/ocultar el botón del minimapa"))
-        print("  |cffffff00/lonja " .. Cmd("reset") .. "|r - " .. Tr("borrar los precios guardados de este reino"))
-        print("  |cffffff00/lonja " .. Cmd("diag") .. "|r - " .. Tr("mostrar qué API de subasta tiene el cliente y los últimos escaneos"))
+        Help(nil, Tr("abrir/cerrar la ventana"))
+        Help(Tr("<texto>"), Tr("abrir buscando ese texto en los precios guardados"))
+        Help(Tr("<enlace>"), Tr("abrir con ese objeto elegido (pega su enlace)"))
+        Help(Cmd("deals"), Tr("ver las gangas: objetos por debajo de su precio habitual"))
+        Help(Cmd("threshold") .. " <5-95>", Tr("cambiar el porcentaje que marca una ganga o un cambio de precio"))
+        Help(Cmd("scan"), Tr("escanear la casa de subastas (tiene que estar abierta)"))
+        Help(Cmd("stop"), Tr("parar el escaneo en marcha"))
+        Help(Cmd("auto"), Tr("activar/desactivar el escaneo automático al abrir la subasta"))
+        Help(Cmd("buy"), Tr("ver la lista de compra"))
+        Help(Cmd("buy") .. " " .. Tr("<enlace> <precio> <cantidad>"), Tr("apuntar un objeto en la lista de compra"))
+        Help(Cmd("remove") .. " " .. Tr("<enlace>"), Tr("quitarlo de la lista de compra"))
+        Help(Cmd("tooltip"), Tr("activar/desactivar el precio en el tooltip de los objetos"))
+        Help(Cmd("minimap"), Tr("mostrar/ocultar el botón del minimapa"))
+        Help(Cmd("reset"), Tr("borrar los precios guardados de este reino"))
+        Help(Cmd("diag"), Tr("mostrar qué API de subasta tiene el cliente y los últimos escaneos"))
     elseif Nexo.ItemID(msg) then
         if ns.OpenItem then ns.OpenItem(Nexo.ItemID(msg)) end
     elseif msg ~= "" then

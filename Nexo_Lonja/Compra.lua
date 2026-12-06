@@ -10,7 +10,7 @@ local Tr = Nexo.T
 local ADDON, ns = ...
 if Nexo.Antiguo(ADDON) then return end
 
-local P = "|cfff0786aLonja:|r "
+local P = ns.P
 local AH = C_AuctionHouse
 local floor, min = math.floor, math.min
 local WAIT = 6              -- segundos antes de dar por perdida una respuesta de la subasta

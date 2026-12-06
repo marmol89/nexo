@@ -199,10 +199,6 @@ N.Register({
     data = "VueloDB",
 })
 
-function Vuelo_OnCompartmentClick() ns.Toggle() end
-function Vuelo_OnCompartmentEnter(_, button) ShowSummaryTooltip(button or UIParent, "ANCHOR_LEFT") end
-function Vuelo_OnCompartmentLeave() GameTooltip:Hide() end
-
 ---------------------------------------------------------------------------
 -- Inicio
 ---------------------------------------------------------------------------

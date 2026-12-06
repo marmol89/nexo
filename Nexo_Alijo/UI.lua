@@ -379,18 +379,13 @@ local function ShowSummaryTooltip(owner, anchor)
     GameTooltip:Show()
 end
 
--- El botón del minimapa es el de Nexo, compartido por todos los addons
+-- El botón del minimapa y la entrada del menú de complementos son los de Nexo, compartidos por todos los addons
 N.Register({
     id = "Alijo", name = Tr("Alijo"), icon = "Interface\\Icons\\INV_Box_01", color = ACC, slash = "/alijo",
     toggle = function() ns.Toggle() end,
     tooltip = ShowSummaryTooltip,
     data = "AlijoDB",
 })
-
--- Menú de complementos (AddonCompartment)
-function Alijo_OnCompartmentClick() ns.Toggle() end
-function Alijo_OnCompartmentEnter(_, button) ShowSummaryTooltip(button or UIParent, "ANCHOR_LEFT") end
-function Alijo_OnCompartmentLeave() GameTooltip:Hide() end
 
 ---------------------------------------------------------------------------
 -- Inicio

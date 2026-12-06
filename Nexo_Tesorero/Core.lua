@@ -11,10 +11,6 @@ Nexo.Dict({
     ["Vuelos"] = "Flights",
     ["historial de este personaje borrado."] = "history of this character deleted.",
     ["esto borrará TODO el historial de "] = "this will delete ALL the history of ",
-    [". Escribe "] = ". Type ",
-    [" para hacerlo."] = " to do it.",
-    ["abrir/cerrar la ventana"] = "open/close the window",
-    ["mostrar/ocultar el botón del minimapa"] = "show/hide the minimap button",
     ["borrar el historial de este personaje"] = "delete this character's history",
     ["Historial de oro · WoW Forever"] = "Gold history · WoW Forever",
     ["Oro actual"] = "Current gold",
@@ -103,7 +99,6 @@ ns.session = { i = 0, o = 0, start = time() }
 -- Fechas: las del núcleo
 local N = Nexo
 local DayKey = N.DayKey
-ns.DayKey, ns.MidnightDaysAgo = N.DayKey, N.MidnightDaysAgo
 
 local function InitDB()
     TesoreroDB = TesoreroDB or {}
@@ -121,11 +116,7 @@ local function AddRecord(delta, cat)
     local t = time()
     local tx = char.tx
     tx[#tx + 1] = { t, delta, cat, GetRealZoneText() or "" }
-    if #tx > MAX_TX then
-        local keep = {}
-        for i = #tx - TRIM_TO + 1, #tx do keep[#keep + 1] = tx[i] end
-        char.tx = keep
-    end
+    if #tx > MAX_TX then char.tx = N.Tail(tx, TRIM_TO) end
 
     local dk = DayKey(t)
     local day = char.days[dk] or {}; char.days[dk] = day
@@ -146,11 +137,8 @@ end
 -- Agregados para la interfaz
 ---------------------------------------------------------------------------
 local PERIOD_DAYS = N.PERIOD_DAYS
-ns.PERIODS = N.PERIODS
 
 function ns.CharList() return N.Keys(db.chars) end
-
-local function EachChar(filter, fn) N.EachChar(db.chars, filter, fn) end
 
 -- Devuelve: ingresos, gastos, porCategoria{cat={i,o}}
 function ns.Aggregate(filter, period)
@@ -160,7 +148,7 @@ function ns.Aggregate(filter, period)
         c.i, c.o = c.i + v.i, c.o + v.o
         inc, out = inc + v.i, out + v.o
     end
-    EachChar(filter, function(c)
+    N.EachChar(db.chars, filter, function(c)
         if period == "all" then
             for cat, v in pairs(c.totals) do add(cat, v) end
         else
@@ -176,17 +164,13 @@ end
 -- Estadísticas del periodo: mejor día, media diaria, días con actividad
 function ns.PeriodStats(filter, period)
     local byDay = {}
-    EachChar(filter, function(c)
+    N.EachChar(db.chars, filter, function(c)
         for dk, day in pairs(c.days) do
             local e = byDay[dk] or { i = 0, o = 0 }; byDay[dk] = e
             for _, v in pairs(day) do e.i, e.o = e.i + v.i, e.o + v.o end
         end
     end)
-    local valid
-    if period ~= "all" then
-        valid = {}
-        for n = 0, PERIOD_DAYS[period] - 1 do valid[DayKey(time() - n * DAY)] = true end
-    end
+    local valid = N.PeriodDays(period)
     local best, bestKey, sumNet, active = nil, nil, 0, 0
     for dk, e in pairs(byDay) do
         if not valid or valid[dk] then
@@ -206,24 +190,20 @@ end
 
 -- Serie diaria de los últimos n días (antiguo -> reciente)
 function ns.DailySeries(filter, n)
-    local series = {}
-    for i = n - 1, 0, -1 do
-        local t = time() - i * DAY
-        local dk = DayKey(t)
+    return N.LastDays(n, function(t, dk)
         local e = { t = t, i = 0, o = 0 }
-        EachChar(filter, function(c)
+        N.EachChar(db.chars, filter, function(c)
             local day = c.days[dk]
             if day then for _, v in pairs(day) do e.i, e.o = e.i + v.i, e.o + v.o end end
         end)
-        series[#series + 1] = e
-    end
-    return series
+        return e
+    end)
 end
 
 function ns.History(filter, period, limit, catFilter)
-    local since = (period == "all") and 0 or ns.MidnightDaysAgo(PERIOD_DAYS[period] - 1)
+    local since = N.PeriodStart(period)
     local list = {}
-    EachChar(filter, function(c, k)
+    N.EachChar(db.chars, filter, function(c, k)
         for i = #c.tx, 1, -1 do
             local e = c.tx[i]
             if e[1] < since then break end
@@ -233,13 +213,12 @@ function ns.History(filter, period, limit, catFilter)
         end
     end)
     table.sort(list, function(a, b) return a.t > b.t end)
-    if #list > limit then for i = #list, limit + 1, -1 do list[i] = nil end end
-    return list
+    return N.Cap(list, limit)
 end
 
 function ns.TotalMoney(filter)
     local sum, n, peak = 0, 0, 0
-    EachChar(filter, function(c)
+    N.EachChar(db.chars, filter, function(c)
         sum = sum + (c.money or 0); n = n + 1
         peak = peak + (c.peak or 0)
     end)
@@ -356,9 +335,10 @@ for e in pairs(STAMP) do N.Reg(ev, e) end
 ---------------------------------------------------------------------------
 SLASH_TESORERO1, SLASH_TESORERO2 = "/tesorero", "/tesoro"
 SlashCmdList.TESORERO = function(msg)
-    msg = (msg or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
+    msg = N.Trim(msg):lower()
     local P = "|cffffd100Tesorero:|r "
     local Cmd = function(k) return N.Cmd("tesorero", k) end
+    local Help = function(cmd, text) N.PrintHelpLine("/tesoro", cmd, text) end
     if msg == Cmd("resetConfirm") then
         db.chars[charKey] = nil
         InitDB()
@@ -366,14 +346,14 @@ SlashCmdList.TESORERO = function(msg)
         print(P .. Tr("historial de este personaje borrado."))
         if ns.OnDataChanged then ns.OnDataChanged() end
     elseif msg == Cmd("reset") then
-        print(P .. Tr("esto borrará TODO el historial de ") .. charKey .. Tr(". Escribe ") .. "|cffffff00/tesoro " .. Cmd("resetConfirm") .. "|r" .. Tr(" para hacerlo."))
+        N.PrintResetAsk(P, Tr("esto borrará TODO el historial de ") .. charKey, "/tesoro", Cmd("resetConfirm"))
     elseif msg == Cmd("minimap") then
-        print(P .. Tr("botón del minimapa (compartido, Nexo) ") .. (N.ToggleMinimap() and Tr("oculto") or Tr("visible")) .. ".")
+        N.PrintMinimap(P)
     elseif msg == Cmd("help") then
         print(P .. Tr("comandos:"))
-        print("  |cffffff00/tesoro|r - " .. Tr("abrir/cerrar la ventana"))
-        print("  |cffffff00/tesoro " .. Cmd("minimap") .. "|r - " .. Tr("mostrar/ocultar el botón del minimapa"))
-        print("  |cffffff00/tesoro " .. Cmd("reset") .. "|r - " .. Tr("borrar el historial de este personaje"))
+        Help(nil, Tr("abrir/cerrar la ventana"))
+        Help(Cmd("minimap"), Tr("mostrar/ocultar el botón del minimapa"))
+        Help(Cmd("reset"), Tr("borrar el historial de este personaje"))
     else
         if ns.Toggle then ns.Toggle() end
     end

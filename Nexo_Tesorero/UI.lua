@@ -39,12 +39,13 @@ local ClassHex, ShortName, DayLabel, DayKeyToTime = N.ClassHex, N.ShortName, N.D
 ---------------------------------------------------------------------------
 -- Ventana principal
 ---------------------------------------------------------------------------
-local main, close, charBtn, periodBtns, periodHint = K.Dashboard({
+local main = K.Dashboard({
     name = "TesoreroMainFrame", w = W, h = H, icon = "Interface\\Icons\\INV_Misc_Coin_02",
     title = Tr("Tesorero"), subtitle = Tr("Historial de oro · WoW Forever"),
     settings = function() return ns.db and ns.db.settings end,
     state = state, list = ns.CharList, all = true, pad = PAD,
     onChange = function() ns.Refresh() end,
+    allHint = Tr("desde que instalaste Tesorero"),
 })
 
 ---------------------------------------------------------------------------
@@ -65,13 +66,8 @@ local FOOT_H = 30
 local contentH = H + TOP_Y - FOOT_H - 8
 local CHART_H = 160
 
-local chart = Panel(main)
-chart:SetPoint("TOPLEFT", PAD, TOP_Y)
-chart:SetSize(LEFT_W, CHART_H)
-SectionTitle(chart, Tr("Últimos 14 días"))
-local legend = Text(chart, 10)
-legend:SetPoint("TOPRIGHT", -10, -10)
-legend:SetText("|TInterface\\Buttons\\WHITE8x8:8:8:0:0:8:8:0:8:0:8:74:222:128|t " .. Tr("Ganado") .. "   |TInterface\\Buttons\\WHITE8x8:8:8:0:0:8:8:0:8:0:8:255:107:107|t " .. Tr("Gastado"))
+local chart = K.ChartPanel(main, PAD, TOP_Y, LEFT_W, CHART_H, Tr("Últimos 14 días"),
+    "|TInterface\\Buttons\\WHITE8x8:8:8:0:0:8:8:0:8:0:8:74:222:128|t " .. Tr("Ganado") .. "   |TInterface\\Buttons\\WHITE8x8:8:8:0:0:8:8:0:8:0:8:255:107:107|t " .. Tr("Gastado"))
 
 local PLOT_H = 96
 local PLOT_BOTTOM = 22
@@ -197,8 +193,7 @@ for i = 1, #ns.CAT_ORDER do
     r.amount = Text(r, 10)
     r.amount:SetPoint("RIGHT", -4, 0)
     r.amount:SetJustifyH("RIGHT")
-    r:SetScript("OnEnter", function(self)
-        self.hl:Show()
+    N.HoverRow(r, function(self)
         if not self.data then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:AddLine(self.catName, 1, 0.82, 0)
@@ -209,7 +204,6 @@ for i = 1, #ns.CAT_ORDER do
         GameTooltip:AddLine(state.cat == self.cat and Tr("Clic para quitar el filtro") or Tr("Clic para ver solo estos movimientos"), 0.6, 0.6, 0.6)
         GameTooltip:Show()
     end)
-    r:SetScript("OnLeave", function(self) self.hl:Hide() GameTooltip:Hide() end)
     r:SetScript("OnClick", function(self)
         state.cat = (state.cat ~= self.cat) and self.cat or nil
         ns.Refresh()
@@ -261,16 +255,7 @@ local histRows = {}
 local UpdateHistory
 
 for i = 1, HIST_ROWS do
-    local r = CreateFrame("Frame", nil, hist)
-    r:SetHeight(ROW_H)
-    r:SetPoint("TOPLEFT", 6, -30 - (i - 1) * ROW_H)
-    r:SetPoint("RIGHT", scroll, "RIGHT", 0, 0)
-    r:EnableMouse(true)
-    r.bg = Tex(r, "BACKGROUND", 1, 1, 1, (i % 2 == 0) and 0.03 or 0)
-    r.bg:SetAllPoints()
-    r.hl = Tex(r, "BACKGROUND", 1, 0.82, 0, 0.08, 1)
-    r.hl:SetAllPoints()
-    r.hl:Hide()
+    local r = K.Row(hist, scroll, i, ROW_H, 30)
     r.swatch = Tex(r, "ARTWORK", 1, 1, 1, 1)
     r.swatch:SetSize(2, ROW_H - 6)
     r.swatch:SetPoint("LEFT", 0, 0)
@@ -291,8 +276,7 @@ for i = 1, HIST_ROWS do
     r.amount = Text(r, 11)
     r.amount:SetPoint("RIGHT", -4, 0)
     r.amount:SetJustifyH("RIGHT")
-    r:SetScript("OnEnter", function(self)
-        self.hl:Show()
+    N.HoverRow(r, function(self)
         local e = self.data
         if not e then return end
         local cat = ns.CATS[e.cat] or ns.CATS.other
@@ -305,7 +289,6 @@ for i = 1, HIST_ROWS do
         GameTooltip:AddDoubleLine(Tr("Personaje"), "|c" .. ClassHex(e.class) .. e.char .. "|r", 0.7, 0.7, 0.7)
         GameTooltip:Show()
     end)
-    r:SetScript("OnLeave", function(self) self.hl:Hide() GameTooltip:Hide() end)
     histRows[i] = r
 end
 
@@ -336,16 +319,7 @@ scroll:SetScript("OnVerticalScroll", function(self, offset)
 end)
 
 -- Estadísticas al pie del historial
-local statsBox = CreateFrame("Frame", nil, hist)
-statsBox:SetPoint("BOTTOMLEFT", 6, 6)
-statsBox:SetPoint("BOTTOMRIGHT", -6, 6)
-statsBox:SetHeight(STATS_H - 4)
-local statsLine = Tex(statsBox, "ARTWORK", 1, 0.82, 0, 0.25)
-statsLine:SetHeight(1)
-statsLine:SetPoint("TOPLEFT", 2, 0)
-statsLine:SetPoint("TOPRIGHT", -2, 0)
-
-local stats = K.StatGrid(statsBox, { Tr("Mejor día"), Tr("Media diaria"), Tr("Mayor ingreso"), Tr("Mayor gasto") })
+local stats = K.StatsBox(hist, STATS_H, { Tr("Mejor día"), Tr("Media diaria"), Tr("Mayor ingreso"), Tr("Mayor gasto") })
 
 ---------------------------------------------------------------------------
 -- Pie: sesión
@@ -355,7 +329,7 @@ local footer = K.Footer(main, { h = FOOT_H, pad = PAD, right = "/tesoro " .. Nex
 local function UpdateFooter()
     local s = ns.session
     local mins = math.floor((time() - s.start) / 60)
-    local dur = mins >= 60 and ("%dh %02dm"):format(math.floor(mins / 60), mins % 60) or (mins .. " min")
+    local dur = N.Dur(time() - s.start)
     if s.i == 0 and s.o == 0 then
         footer:SetText(Tr("|cffffd100Sesión|r  ·  ") .. dur .. Tr("  ·  |cff888888sin movimientos todavía|r"))
         return
@@ -373,19 +347,8 @@ end
 ---------------------------------------------------------------------------
 -- Refrescar todo
 ---------------------------------------------------------------------------
-local PERIOD_TEXT = { today = Tr("desde las 00:00 de hoy"), week = Tr("últimos 7 días"), month = Tr("últimos 30 días"), all = Tr("desde que instalaste Tesorero") }
-
-local function SetStat(f, value, sub) f:Set(value, sub) end
-
 function ns.Refresh()
-    if not main:IsShown() or not ns.db then return end
-    if state.filter and not ns.db.chars[state.filter] then state.filter = nil end
-
-    -- Botón de personaje
-    charBtn:SetChar(state.filter, ns.db.chars[state.filter])
-
-    periodBtns:Select(state.period)
-    periodHint:SetText(PERIOD_TEXT[state.period])
+    if not main:Sync(ns.db) then return end
 
     -- Tarjetas
     local inc, out, cats = ns.Aggregate(state.filter, state.period)
@@ -488,19 +451,19 @@ function ns.Refresh()
     -- Estadísticas
     local ps = ns.PeriodStats(state.filter, state.period)
     if ps.bestDay then
-        SetStat(stats[1], ns.Signed(ps.bestNet, 11), DayLabel(DayKeyToTime(ps.bestDay)))
-        SetStat(stats[2], ns.Signed(ps.avg, 11), ps.active .. (ps.active == 1 and Tr(" día activo") or Tr(" días activos")))
+        stats[1]:Set(ns.Signed(ps.bestNet, 11), DayLabel(DayKeyToTime(ps.bestDay)))
+        stats[2]:Set(ns.Signed(ps.avg, 11), ps.active .. (ps.active == 1 and Tr(" día activo") or Tr(" días activos")))
     else
-        SetStat(stats[1], "|cff666666—|r")
-        SetStat(stats[2], "|cff666666—|r")
+        stats[1]:Set("|cff666666—|r")
+        stats[2]:Set("|cff666666—|r")
     end
     local bigI, bigO
     for _, e in ipairs(histData) do
         if e.d > 0 and (not bigI or e.d > bigI.d) then bigI = e end
         if e.d < 0 and (not bigO or e.d < bigO.d) then bigO = e end
     end
-    if bigI then SetStat(stats[3], ns.Signed(bigI.d, 11), ns.CATS[bigI.cat].name) else SetStat(stats[3], "|cff666666—|r") end
-    if bigO then SetStat(stats[4], ns.Signed(bigO.d, 11), ns.CATS[bigO.cat].name) else SetStat(stats[4], "|cff666666—|r") end
+    if bigI then stats[3]:Set(ns.Signed(bigI.d, 11), ns.CATS[bigI.cat].name) else stats[3]:Set("|cff666666—|r") end
+    if bigO then stats[4]:Set(ns.Signed(bigO.d, 11), ns.CATS[bigO.cat].name) else stats[4]:Set("|cff666666—|r") end
 
     UpdateFooter()
 end
@@ -542,7 +505,7 @@ local function ShowSummaryTooltip(owner, anchor)
     GameTooltip:Show()
 end
 
--- El botón del minimapa es el de Nexo, compartido por todos los addons
+-- El botón del minimapa y la entrada del menú de complementos son los de Nexo, compartidos por todos los addons
 N.Register({
     id = "Tesorero", name = Tr("Tesorero"), icon = "Interface\\Icons\\INV_Misc_Coin_02", color = ACC, slash = "/tesoro",
     toggle = function() ns.Toggle() end,
@@ -550,16 +513,9 @@ N.Register({
     data = "TesoreroDB",
 })
 
--- Menú de complementos (AddonCompartment)
-function Tesorero_OnCompartmentClick() ns.Toggle() end
-function Tesorero_OnCompartmentEnter(_, button) ShowSummaryTooltip(button or UIParent, "ANCHOR_LEFT") end
-function Tesorero_OnCompartmentLeave() GameTooltip:Hide() end
-
 ---------------------------------------------------------------------------
 -- Inicio
 ---------------------------------------------------------------------------
 function ns.OnInit()
-    state.period = ns.db.settings.period or "week"
-    state.filter = ns.charKey
-    main:RestorePos()
+    main:Start(ns.db, ns.charKey)
 end

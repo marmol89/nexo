@@ -45,12 +45,13 @@ local ClassHex, ClassRGB, ShortName, DayLabel, Plural = N.ClassHex, N.ClassRGB, 
 ---------------------------------------------------------------------------
 -- Ventana principal
 ---------------------------------------------------------------------------
-local main, close, charBtn, periodBtns, periodHint = K.Dashboard({
+local main = K.Dashboard({
     name = "BitacoraMainFrame", w = W, h = H, icon = "Interface\\Icons\\INV_Misc_PocketWatch_01",
     title = Tr("Bitácora"), subtitle = Tr("Tiempo de juego · WoW Forever"),
     settings = function() return ns.db and ns.db.settings end,
     state = state, list = ns.CharList, all = true, pad = PAD,
     onChange = function() ns.Refresh() end,
+    allHint = Tr("desde que instalaste Bitácora"),
 })
 
 ---------------------------------------------------------------------------
@@ -71,13 +72,8 @@ local FOOT_H = 30
 local contentH = H + TOP_Y - FOOT_H - 8
 local CHART_H = 160
 
-local chart = Panel(main)
-chart:SetPoint("TOPLEFT", PAD, TOP_Y)
-chart:SetSize(LEFT_W, CHART_H)
-SectionTitle(chart, Tr("Últimos 14 días"))
-local legend = Text(chart, 10)
-legend:SetPoint("TOPRIGHT", -10, -10)
-legend:SetText("|TInterface\\Buttons\\WHITE8x8:8:8:0:0:8:8:0:8:0:8:102:199:255|t " .. Tr("Activo") .. "   |TInterface\\Buttons\\WHITE8x8:8:8:0:0:8:8:0:8:0:8:140:140:158|t " .. Tr("Ausente"))
+local chart = K.ChartPanel(main, PAD, TOP_Y, LEFT_W, CHART_H, Tr("Últimos 14 días"),
+    "|TInterface\\Buttons\\WHITE8x8:8:8:0:0:8:8:0:8:0:8:102:199:255|t " .. Tr("Activo") .. "   |TInterface\\Buttons\\WHITE8x8:8:8:0:0:8:8:0:8:0:8:140:140:158|t " .. Tr("Ausente"))
 
 local PLOT_H = 96
 local PLOT_BOTTOM = 22
@@ -155,8 +151,7 @@ for i = 1, RANK_ROWS do
     r.amount = Text(r, 10)
     r.amount:SetPoint("RIGHT", -4, 0)
     r.amount:SetJustifyH("RIGHT")
-    r:SetScript("OnEnter", function(self)
-        self.hl:Show()
+    N.HoverRow(r, function(self)
         local e = self.data
         if not e then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -172,7 +167,6 @@ for i = 1, RANK_ROWS do
         end
         GameTooltip:Show()
     end)
-    r:SetScript("OnLeave", function(self) self.hl:Hide() GameTooltip:Hide() end)
     r:SetScript("OnClick", function(self)
         if self.data and self.data.key then
             state.filter = self.data.key
@@ -212,16 +206,7 @@ local function LevelText(e)
 end
 
 for i = 1, SESS_ROWS do
-    local r = CreateFrame("Frame", nil, sess)
-    r:SetHeight(ROW_H)
-    r:SetPoint("TOPLEFT", 6, -30 - (i - 1) * ROW_H)
-    r:SetPoint("RIGHT", scroll, "RIGHT", 0, 0)
-    r:EnableMouse(true)
-    r.bg = Tex(r, "BACKGROUND", 1, 1, 1, (i % 2 == 0) and 0.03 or 0)
-    r.bg:SetAllPoints()
-    r.hl = Tex(r, "BACKGROUND", ACC[1], ACC[2], ACC[3], 0.08, 1)
-    r.hl:SetAllPoints()
-    r.hl:Hide()
+    local r = K.Row(sess, scroll, i, ROW_H, 30)
     r.swatch = Tex(r, "ARTWORK", 1, 1, 1, 1)
     r.swatch:SetSize(2, ROW_H - 6)
     r.swatch:SetPoint("LEFT", 0, 0)
@@ -238,8 +223,7 @@ for i = 1, SESS_ROWS do
     r.amount = Text(r, 11)
     r.amount:SetPoint("RIGHT", -4, 0)
     r.amount:SetJustifyH("RIGHT")
-    r:SetScript("OnEnter", function(self)
-        self.hl:Show()
+    N.HoverRow(r, function(self)
         local e = self.data
         if not e then return end
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
@@ -259,7 +243,6 @@ for i = 1, SESS_ROWS do
         end
         GameTooltip:Show()
     end)
-    r:SetScript("OnLeave", function(self) self.hl:Hide() GameTooltip:Hide() end)
     sessRows[i] = r
 end
 
@@ -296,17 +279,7 @@ scroll:SetScript("OnVerticalScroll", function(self, offset)
 end)
 
 -- Estadísticas al pie
-local statsBox = CreateFrame("Frame", nil, sess)
-statsBox:SetPoint("BOTTOMLEFT", 6, 6)
-statsBox:SetPoint("BOTTOMRIGHT", -6, 6)
-statsBox:SetHeight(STATS_H - 4)
-local statsLine = Tex(statsBox, "ARTWORK", ACC[1], ACC[2], ACC[3], 0.25)
-statsLine:SetHeight(1)
-statsLine:SetPoint("TOPLEFT", 2, 0)
-statsLine:SetPoint("TOPRIGHT", -2, 0)
-
-local stats = K.StatGrid(statsBox, { Tr("Sesión más larga"), Tr("Día más largo"), Tr("Racha actual"), Tr("Día favorito") })
-local function SetStat(f, value, sub) f:Set(value, sub) end
+local stats = K.StatsBox(sess, STATS_H, { Tr("Sesión más larga"), Tr("Día más largo"), Tr("Racha actual"), Tr("Día favorito") })
 
 ---------------------------------------------------------------------------
 -- Pie
@@ -333,17 +306,8 @@ end
 ---------------------------------------------------------------------------
 -- Refrescar todo
 ---------------------------------------------------------------------------
-local PERIOD_TEXT = { today = Tr("desde las 00:00 de hoy"), week = Tr("últimos 7 días"), month = Tr("últimos 30 días"), all = Tr("desde que instalaste Bitácora") }
-
 function ns.Refresh()
-    if not main:IsShown() or not ns.db then return end
-    if state.filter and not ns.db.chars[state.filter] then state.filter = nil end
-
-    -- Botón de personaje
-    charBtn:SetChar(state.filter, ns.db.chars[state.filter])
-
-    periodBtns:Select(state.period)
-    periodHint:SetText(PERIOD_TEXT[state.period])
+    if not main:Sync(ns.db) then return end
 
     -- Tarjetas
     local sum = ns.Summary(state.filter, state.period)
@@ -462,24 +426,24 @@ function ns.Refresh()
         if not longest or e.d > longest.d then longest = e end
     end
     if longest and longest.d >= 60 then
-        SetStat(stats[1], ns.Dur(longest.d), DayLabel(longest.s))
+        stats[1]:Set(ns.Dur(longest.d), DayLabel(longest.s))
     else
-        SetStat(stats[1], DASH)
+        stats[1]:Set(DASH)
     end
     if sum.bestDay then
-        SetStat(stats[2], ns.Dur(sum.bestT), DayLabel(ns.DayKeyToTime(sum.bestDay)))
+        stats[2]:Set(ns.Dur(sum.bestT), DayLabel(ns.DayKeyToTime(sum.bestDay)))
     else
-        SetStat(stats[2], DASH)
+        stats[2]:Set(DASH)
     end
     if sum.streak > 0 then
-        SetStat(stats[3], Plural(sum.streak, Tr("día"), Tr("días")), Tr("récord: ") .. sum.bestStreak)
+        stats[3]:Set(Plural(sum.streak, Tr("día"), Tr("días")), Tr("récord: ") .. sum.bestStreak)
     else
-        SetStat(stats[3], DASH, sum.bestStreak > 0 and (Tr("récord: ") .. sum.bestStreak) or nil)
+        stats[3]:Set(DASH, sum.bestStreak > 0 and (Tr("récord: ") .. sum.bestStreak) or nil)
     end
     if sum.weekday then
-        SetStat(stats[4], DAY_NAMES[sum.weekday], ns.Dur(sum.weekdayT))
+        stats[4]:Set(DAY_NAMES[sum.weekday], ns.Dur(sum.weekdayT))
     else
-        SetStat(stats[4], DASH)
+        stats[4]:Set(DASH)
     end
 
     UpdateFooter()
@@ -513,7 +477,7 @@ local function ShowSummaryTooltip(owner, anchor)
     GameTooltip:Show()
 end
 
--- El botón del minimapa es el de Nexo, compartido por todos los addons
+-- El botón del minimapa y la entrada del menú de complementos son los de Nexo, compartidos por todos los addons
 N.Register({
     id = "Bitacora", name = Tr("Bitácora"), icon = "Interface\\Icons\\INV_Misc_PocketWatch_01", color = ACC, slash = "/bita",
     toggle = function() ns.Toggle() end,
@@ -521,16 +485,9 @@ N.Register({
     data = "BitacoraDB",
 })
 
--- Menú de complementos (AddonCompartment)
-function Bitacora_OnCompartmentClick() ns.Toggle() end
-function Bitacora_OnCompartmentEnter(_, button) ShowSummaryTooltip(button or UIParent, "ANCHOR_LEFT") end
-function Bitacora_OnCompartmentLeave() GameTooltip:Hide() end
-
 ---------------------------------------------------------------------------
 -- Inicio
 ---------------------------------------------------------------------------
 function ns.OnInit()
-    state.period = ns.db.settings.period or "week"
-    state.filter = ns.charKey
-    main:RestorePos()
+    main:Start(ns.db, ns.charKey)
 end

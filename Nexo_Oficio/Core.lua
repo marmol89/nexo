@@ -15,14 +15,10 @@ Nexo.Dict({
     ["aviso de enfriamientos al entrar "] = "cooldown alert on entering ",
     ["registro de "] = "log of ",
     ["esto borrará las profesiones y recetas guardadas de "] = "this will delete the professions and recipes saved for ",
-    [". Escribe "] = ". Type ",
-    [" para hacerlo."] = " to do it.",
     [" borradas."] = " deleted.",
     ["últimos escaneos (con la ventana de la profesión abierta):"] = "last scans (with the profession window open):",
-    ["abrir/cerrar la ventana"] = "open/close the window",
     ["quién sabe fabricar algo con ese nombre"] = "who can craft something with that name",
     ["activar/desactivar el aviso de enfriamientos al entrar"] = "turn the cooldown alert on entering on/off",
-    ["mostrar/ocultar el botón del minimapa"] = "show/hide the minimap button",
     ["borrar lo guardado de otro personaje"] = "delete the saved data of another character",
     ["borrar lo guardado de este personaje"] = "delete the saved data of this character",
     ["mostrar qué ha leído de la profesión abierta"] = "show what was read from the open profession",
@@ -540,30 +536,28 @@ end
 
 SLASH_OFICIO1 = "/oficio"
 SlashCmdList.OFICIO = function(msg)
-    msg = (msg or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    msg = Nexo.Trim(msg)
     local low = msg:lower()
     local Cmd = function(k) return Nexo.Cmd("oficio", k) end
+    local Help = function(cmd, text) Nexo.PrintHelpLine("/oficio", cmd, text) end
+    local who = Nexo.Arg(low, Cmd("forget"))
     if low == Cmd("announce") then
         db.settings.announce = (db.settings.announce == false)
-        print(P .. Tr("aviso de enfriamientos al entrar ") .. (db.settings.announce and Tr("activado") or Tr("desactivado")) .. ".")
+        Nexo.PrintToggle(P, Tr("aviso de enfriamientos al entrar "), db.settings.announce)
     elseif low == Cmd("minimap") then
-        print(P .. Tr("botón del minimapa (compartido, Nexo) ") .. (Nexo.ToggleMinimap() and Tr("oculto") or Tr("visible")) .. ".")
+        Nexo.PrintMinimap(P)
     elseif low == Cmd("resetConfirm") then
         db.chars[charKey] = nil
         InitDB()
         ScanSkills()
         print(P .. Tr("registro de ") .. charKey .. Tr(" borrado."))
     elseif low == Cmd("reset") then
-        print(P .. Tr("esto borrará las profesiones y recetas guardadas de ") .. charKey .. Tr(". Escribe ") .. "|cffffff00/oficio " .. Cmd("resetConfirm") .. "|r" .. Tr(" para hacerlo."))
-    elseif low:match("^" .. Cmd("forget") .. "%s+%S") then
-        local who = low:match("^" .. Cmd("forget") .. "%s+(.+)$")
-        local found = Nexo.FindChar(db.chars, who, charKey)
+        Nexo.PrintResetAsk(P, Tr("esto borrará las profesiones y recetas guardadas de ") .. charKey, "/oficio", Cmd("resetConfirm"))
+    elseif who then
+        local found = Nexo.ForgetChar(db.chars, who, charKey, P)
         if found then
-            db.chars[found] = nil
             print(P .. Tr("profesiones de ") .. found .. Tr(" borradas."))
             Changed()
-        else
-            print(P .. Tr("no encuentro a otro personaje llamado \"") .. who .. "\".")
         end
     elseif low == Cmd("diag") then
         ScanTrade()
@@ -571,13 +565,13 @@ SlashCmdList.OFICIO = function(msg)
         for _, line in ipairs(db.debug or {}) do print("  " .. line) end
     elseif low == Cmd("help") then
         print(P .. Tr("comandos:"))
-        print("  |cffffff00/oficio|r - " .. Tr("abrir/cerrar la ventana"))
-        print("  |cffffff00/oficio " .. Tr("<texto>") .. "|r - " .. Tr("quién sabe fabricar algo con ese nombre"))
-        print("  |cffffff00/oficio " .. Cmd("announce") .. "|r - " .. Tr("activar/desactivar el aviso de enfriamientos al entrar"))
-        print("  |cffffff00/oficio " .. Cmd("minimap") .. "|r - " .. Tr("mostrar/ocultar el botón del minimapa"))
-        print("  |cffffff00/oficio " .. Cmd("forget") .. " " .. Tr("<personaje>") .. "|r - " .. Tr("borrar lo guardado de otro personaje"))
-        print("  |cffffff00/oficio " .. Cmd("reset") .. "|r - " .. Tr("borrar lo guardado de este personaje"))
-        print("  |cffffff00/oficio " .. Cmd("diag") .. "|r - " .. Tr("mostrar qué ha leído de la profesión abierta"))
+        Help(nil, Tr("abrir/cerrar la ventana"))
+        Help(Tr("<texto>"), Tr("quién sabe fabricar algo con ese nombre"))
+        Help(Cmd("announce"), Tr("activar/desactivar el aviso de enfriamientos al entrar"))
+        Help(Cmd("minimap"), Tr("mostrar/ocultar el botón del minimapa"))
+        Help(Cmd("forget") .. " " .. Tr("<personaje>"), Tr("borrar lo guardado de otro personaje"))
+        Help(Cmd("reset"), Tr("borrar lo guardado de este personaje"))
+        Help(Cmd("diag"), Tr("mostrar qué ha leído de la profesión abierta"))
     elseif msg ~= "" then
         if ns.OpenSearch then ns.OpenSearch(msg) else PrintSearch(msg) end
     else
